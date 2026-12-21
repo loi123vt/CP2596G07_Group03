@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">#{storeMB.detailNews != null ? storeMB.detailNews.title : 'Article'} — MộcMart</ui:define>
+    <ui:define name="content">
+        <h:panelGroup rendered="#{storeMB.detailNews != null}">
+            <article class="max-w-4xl mx-auto mm-card p-6 lg:p-10 space-y-5">
+                <div class="text-xs text-[#76593B]">
+                    Published: <h:outputText value="#{storeMB.detailNews.publishedAt}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText> • Views: #{storeMB.detailNews.viewCount}
+                </div>
+                <h1 class="text-3xl font-extrabold text-[#421F06]">#{storeMB.detailNews.title}</h1>
+                <p class="text-sm font-medium text-[#51443D]">#{storeMB.detailNews.summary}</p>
+                <div class="prose max-w-none text-sm leading-relaxed whitespace-pre-line">#{storeMB.detailNews.content}</div>
+
+                <h:panelGroup rendered="#{!empty storeMB.newsLinkedProducts}">
+                    <div class="pt-6 border-t border-[#E5D7CF]">
+                        <h3 class="font-bold text-base text-[#421F06] mb-3">Mentioned Products</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <ui:repeat value="#{storeMB.newsLinkedProducts}" var="p">
+                                <a href="#{request.contextPath}/productDetail.xhtml?id=#{p.productId}" class="p-4 rounded-xl border border-[#E5D7CF] hover:bg-[#FDF1ED] flex justify-between items-center">
+                                    <div>
+                                        <div class="font-bold text-sm">#{p.productName}</div>
+                                        <div class="text-xs text-[#76593B]">#{p.unit}</div>
+                                    </div>
+                                    <span class="font-extrabold text-[#421F06] text-sm">#{storeMB.formatVnd(p.salePrice)}</span>
+                                </a>
+                            </ui:repeat>
+                        </div>
+                    </div>
+                </h:panelGroup>
+            </article>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>
+</html>

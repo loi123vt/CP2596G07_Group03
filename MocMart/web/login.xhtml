@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Sign In — MộcMart</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800&amp;family=Noto+Serif:wght@600;700&amp;display=swap"/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"/>
+    <link rel="stylesheet" href="#{request.contextPath}/resources/css/mocmart.css"/>
+    <h:outputScript library="js" name="mocmart.js" target="body"/>
+</h:head>
+<h:body styleClass="mm-auth-standalone">
+    <div class="mm-auth-shell mm-auth-login">
+        <header class="mm-auth-topbar">
+            <h:link outcome="/shop.xhtml" styleClass="mm-auth-back">
+                <span aria-hidden="true">←</span> Back to Store
+            </h:link>
+            <h:link outcome="/index.xhtml" styleClass="mm-auth-home">MộcMart Home</h:link>
+        </header>
+
+        <h:link outcome="/index.xhtml" styleClass="mm-auth-logo">
+            <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+            <span>MộcMart</span>
+        </h:link>
+
+        <main class="mm-auth-content">
+            <h:messages id="authMessages" globalOnly="false" showSummary="true" showDetail="true"
+                        styleClass="mm-msg-list mm-auth-messages"/>
+            <section class="mm-auth-card">
+                <aside class="mm-auth-photo mm-auth-photo-login">
+                    <div class="mm-auth-photo-copy">
+                        <span class="mm-auth-eyebrow">Online Supermarket</span>
+                        <h1>Thoughtfully curated<br/>for your daily kitchen</h1>
+                    </div>
+                    <div class="mm-auth-photo-tabs">
+                        <span class="is-active">Sign In</span>
+                        <h:link outcome="/register.xhtml">Register</h:link>
+                    </div>
+                    <p class="mm-auth-photo-footnote">Offers &amp; invoices synced to your account</p>
+                </aside>
+
+                <div class="mm-auth-form-panel">
+                    <div class="mm-auth-form-content">
+                        <span class="mm-auth-icon material-symbols-outlined" aria-hidden="true">storefront</span>
+                        <h2>Sign In to Account</h2>
+                        <h:form styleClass="mm-auth-fields">
+                            <label class="mm-auth-input-row">
+                                <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                                <h:inputText value="#{authMB.username}" required="true"
+                                             a:placeholder="Username" a:aria-label="Username"
+                                             styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-input-row">
+                                <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+                                <h:inputSecret value="#{authMB.password}" required="true"
+                                               a:placeholder="Password" a:aria-label="Password"
+                                               styleClass="mm-auth-input"/>
+                            </label>
+                            <h:commandButton value="Sign In" action="#{authMB.login}"
+                                             styleClass="mm-auth-submit mm-auth-signin-submit"/>
+                        </h:form>
+                        <details class="mm-auth-forgot">
+                            <summary>Forgot password?</summary>
+                            <div class="mm-auth-forgot-panel">
+                                <label for="forgot-email">Enter your registered customer email</label>
+                                <h:form styleClass="mm-auth-forgot-form">
+                                    <h:inputText id="forgot-email" value="#{authMB.forgotEmail}"
+                                                 a:placeholder="Email address" styleClass="mm-auth-input"/>
+                                    <h:commandButton value="Send" action="#{authMB.forgotPassword}"
+                                                     styleClass="mm-auth-submit"/>
+                                </h:form>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="mm-auth-footer">
+            <span>MộcMart — Online Supermarket System</span>
+            <span>© 2026 MộcMart</span>
+        </footer>
+    </div>
+</h:body>
+</html>

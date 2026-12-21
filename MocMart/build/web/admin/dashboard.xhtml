@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Dashboard — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Operations Dashboard</h1>
+                <p class="text-sm text-[#51443D]">Monthly revenue, inventory alerts, and urgent order actions.</p>
+            </div>
+            <h:form styleClass="flex flex-wrap items-center gap-2">
+                <h:selectOneMenu value="#{dashboardMB.selectedMonth}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                    <f:selectItem itemValue="1" itemLabel="Month 01"/><f:selectItem itemValue="2" itemLabel="Month 02"/>
+                    <f:selectItem itemValue="3" itemLabel="Month 03"/><f:selectItem itemValue="4" itemLabel="Month 04"/>
+                    <f:selectItem itemValue="5" itemLabel="Month 05"/><f:selectItem itemValue="6" itemLabel="Month 06"/>
+                    <f:selectItem itemValue="7" itemLabel="Month 07"/><f:selectItem itemValue="8" itemLabel="Month 08"/>
+                    <f:selectItem itemValue="9" itemLabel="Month 09"/><f:selectItem itemValue="10" itemLabel="Month 10"/>
+                    <f:selectItem itemValue="11" itemLabel="Month 11"/><f:selectItem itemValue="12" itemLabel="Month 12"/>
+                </h:selectOneMenu>
+                <h:inputText value="#{dashboardMB.selectedYear}" styleClass="w-24 rounded-xl border-[#E5D7CF] text-sm"/>
+                <h:commandButton value="Filter" action="#{dashboardMB.refresh}" styleClass="mm-btn-primary px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer"/>
+                <h:panelGroup rendered="#{authMB.admin}">
+                    <a href="#{request.contextPath}/admin/export-excel?type=orders" class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold inline-block">Export Orders (.xls)</a>
+                </h:panelGroup>
+            </h:form>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="mm-card mm-kpi-card p-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-[#76593B]">Monthly Net Revenue</div>
+                    <span class="mm-kpi-icon" aria-hidden="true"><span class="material-symbols-outlined">payments</span></span>
+                </div>
+                <div class="text-2xl font-bold text-[#1F1B18] mt-2">#{dashboardMB.formatVnd(dashboardMB.monthlyRevenue)}</div>
+                <div class="text-xs text-[#51443D] mt-1">Period: #{dashboardMB.selectedMonth}/#{dashboardMB.selectedYear}</div>
+            </div>
+            <div class="mm-card mm-kpi-card p-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-[#76593B]">Total Orders</div>
+                    <span class="mm-kpi-icon" aria-hidden="true"><span class="material-symbols-outlined">receipt_long</span></span>
+                </div>
+                <div class="text-2xl font-bold text-[#1F1B18] mt-2">#{dashboardMB.totalOrders}</div>
+                <div class="text-xs text-amber-700 font-medium mt-1">#{dashboardMB.pendingOrders} pending confirmation</div>
+            </div>
+            <div class="mm-card mm-kpi-card p-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-[#76593B]">Cancel / Return Requests</div>
+                    <span class="mm-kpi-icon mm-kpi-icon-alert" aria-hidden="true"><span class="material-symbols-outlined">assignment_late</span></span>
+                </div>
+                <div class="text-2xl font-bold text-[#BA1A1A] mt-2">#{dashboardMB.cancelRequests}</div>
+                <div class="text-xs text-[#51443D] mt-1">Requires immediate review</div>
+            </div>
+            <div class="mm-card mm-kpi-card p-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-[#76593B]">Monthly Payroll</div>
+                    <span class="mm-kpi-icon mm-kpi-icon-teal" aria-hidden="true"><span class="material-symbols-outlined">account_balance_wallet</span></span>
+                </div>
+                <div class="text-2xl font-bold text-[#002D30] mt-2">#{dashboardMB.formatVnd(dashboardMB.monthlyPayroll)}</div>
+                <div class="text-xs text-[#51443D] mt-1">Top Cat: #{dashboardMB.topCategory} | Brand: #{dashboardMB.topBrand}</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            <div class="mm-card p-5 lg:col-span-2">
+                <h2 class="text-sm font-bold text-[#421F06] mb-3">Daily Merchandise Revenue (VND)</h2>
+                <canvas id="revChart" height="115"></canvas>
+            </div>
+            <div class="mm-card p-5 space-y-5">
+                <div>
+                    <h2 class="text-sm font-bold text-[#421F06] mb-2">Revenue by Category</h2>
+                    <canvas id="catChart" height="125"></canvas>
+                </div>
+                <div class="border-t border-[#E5D7CF] pt-4">
+                    <h2 class="text-sm font-bold text-[#421F06] mb-2">Revenue by Brand</h2>
+                    <canvas id="brandChart" height="125"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Urgent Orders & Low Stock -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="mm-card p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-[#421F06]">Urgent Orders Queue</h2>
+                    <h:link outcome="/admin/order.xhtml" value="View All" styleClass="text-xs font-semibold text-[#002D30] hover:underline"/>
+                </div>
+                <h:panelGroup rendered="#{empty dashboardMB.urgentOrders}">
+                    <p class="text-sm text-[#51443D] py-4">No urgent orders requiring immediate action.</p>
+                </h:panelGroup>
+                <div class="overflow-x-auto">
+                    <h:dataTable value="#{dashboardMB.urgentOrders}" var="o" rendered="#{not empty dashboardMB.urgentOrders}"
+                                 styleClass="w-full text-sm text-left" headerClass="text-xs uppercase text-[#76593B] border-b border-[#E5D7CF] pb-2"
+                                 rowClasses="border-b border-[#F3DFD5]">
+                        <h:column>
+                            <f:facet name="header">Code</f:facet>
+                            <div class="py-2 font-bold text-[#421F06]">#{o.orderCode}</div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header">Customer</f:facet>
+                            <div class="py-2">#{o.user.displayName}</div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header">Status</f:facet>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#FED6B0] text-[#421F06]">#{o.status}</span>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header">Action</f:facet>
+                            <h:link outcome="/admin/orderDetail.xhtml" value="Process" styleClass="text-xs font-bold text-[#002D30] hover:underline">
+                                <f:param name="id" value="#{o.orderId}"/>
+                            </h:link>
+                        </h:column>
+                    </h:dataTable>
+                </div>
+            </div>
+
+            <div class="mm-card p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-[#421F06]">Low Stock Alerts (&#8804; 10 units)</h2>
+                    <h:link outcome="/admin/product.xhtml" value="Manage Stock" rendered="#{authMB.admin}" styleClass="text-xs font-semibold text-[#002D30] hover:underline"/>
+                </div>
+                <h:panelGroup rendered="#{empty dashboardMB.lowStockProducts}">
+                    <p class="text-sm text-[#51443D] py-4">All active products are well-stocked.</p>
+                </h:panelGroup>
+                <div class="overflow-x-auto">
+                    <h:dataTable value="#{dashboardMB.lowStockProducts}" var="p" rendered="#{not empty dashboardMB.lowStockProducts}"
+                                 styleClass="w-full text-sm text-left" headerClass="text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                 rowClasses="border-b border-[#F3DFD5]">
+                        <h:column>
+                            <f:facet name="header">Product</f:facet>
+                            <div class="py-2 font-semibold">#{p.productName}</div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header">Stock</f:facet>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold #{p.outOfStock ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">
+                                #{p.quantity} #{p.unit}
+                            </span>
+                        </h:column>
+                        <h:column rendered="#{authMB.admin}">
+                            <f:facet name="header">Edit</f:facet>
+                            <h:link outcome="/admin/productForm.xhtml" value="Restock" styleClass="text-xs font-bold text-[#002D30] hover:underline">
+                                <f:param name="id" value="#{p.productId}"/>
+                            </h:link>
+                        </h:column>
+                    </h:dataTable>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        //<![CDATA[
+        (function() {
+            const revLabels = #{dashboardMB.revenueChartLabelsJson};
+            const revVals = #{dashboardMB.revenueChartValuesJson};
+            const catLabels = #{dashboardMB.categoryLabelsJson};
+            const catVals = #{dashboardMB.categoryValuesJson};
+            const brandLabels = #{dashboardMB.brandLabelsJson};
+            const brandVals = #{dashboardMB.brandValuesJson};
+
+            const palette = ['#421F06', '#002D30', '#76593B', '#D69D7A', '#A66E4E', '#3A6B6E', '#C48A62'];
+
+            new Chart(document.getElementById('revChart'), {
+                type: 'bar',
+                data: {
+                    labels: revLabels.length ? revLabels : ['No data'],
+                    datasets: [{
+                        label: 'Revenue (VND)',
+                        data: revVals.length ? revVals : [0],
+                        backgroundColor: '#421F06',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            new Chart(document.getElementById('catChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: catLabels.length ? catLabels : ['No data'],
+                    datasets: [{ data: catVals.length ? catVals : [1], backgroundColor: palette }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            new Chart(document.getElementById('brandChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: brandLabels.length ? brandLabels : ['No data'],
+                    datasets: [{ data: brandVals.length ? brandVals : [1], backgroundColor: palette.slice().reverse() }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        })();
+        //]]>
+        </script>
+    </ui:define>
+</ui:composition>
+</html>

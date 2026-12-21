@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">Home — MộcMart Organic Supermarket</ui:define>
+    <ui:define name="content">
+        <div class="mm-home-page space-y-9">
+            <section class="mm-home-hero text-white">
+                <div class="mm-home-intro space-y-4">
+                    <span class="inline-block text-xs font-semibold tracking-widest uppercase text-[#F6B995]">
+                            Nationwide Online Supermarket System
+                        </span>
+                        <h1 class="text-3xl md:text-5xl font-bold leading-tight text-white">
+                            Awaken your palate, curated for your kitchen every day
+                        </h1>
+                        <p class="text-sm md:text-base text-[#FAEFEA] max-w-2xl mx-auto">
+                            Find the right items from your nearest hub, compare transparently across brands, and enjoy daily offers at MộcMart.
+                        </p>
+                        <div class="flex flex-wrap justify-center gap-3 pt-1">
+                            <h:link outcome="/shop.xhtml" styleClass="inline-flex items-center gap-2 px-6 py-3 rounded bg-[#F6B995] text-[#1F1B18] font-bold text-sm hover:opacity-90">
+                                Start Shopping <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
+                            </h:link>
+                        </div>
+                </div>
+                <div class="mm-home-gallery">
+                    <div class="mm-home-gallery-main">
+                        <img src="#{request.contextPath}/resources/images/home-pantry.jpg"
+                             alt="A warm, sunlit arrangement of natural groceries and pantry staples"/>
+                    </div>
+                    <div class="mm-home-gallery-side">
+                        <img src="#{request.contextPath}/resources/images/home-tea.jpg"
+                             alt="Tea and wellness products arranged in a calm kitchen"/>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mm-home-experience space-y-4">
+                <div class="text-center space-y-2">
+                    <h2 class="mm-section-title text-xl font-bold">The MộcMart Shopping Experience</h2>
+                    <p class="text-xs text-[#51443D]">Every step from search and comparison to checkout is organized clearly, so you can pick exactly what you need.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="mm-experience-card mm-card p-5 bg-[#FDF1ED] text-center">
+                        <span class="mm-experience-icon material-symbols-outlined" aria-hidden="true">compare_arrows</span>
+                        <div class="font-bold text-[#421F06] mb-1">Find &amp; Compare Easily</div>
+                        <p class="text-xs text-[#51443D]">Filter products by category, price range, and brand, then compare options side by side.</p>
+                    </div>
+                    <div class="mm-experience-card mm-experience-featured mm-card p-5 bg-[#FDF1ED] text-center">
+                        <span class="mm-experience-badge">FEATURED</span>
+                        <span class="mm-experience-icon material-symbols-outlined" aria-hidden="true">sell</span>
+                        <div class="font-bold text-[#421F06] mb-1">Tailored Offers for You</div>
+                        <p class="text-xs text-[#51443D]">Discover special prices and Buy 1 Get 1 deals selected for your everyday groceries.</p>
+                    </div>
+                    <div class="mm-experience-card mm-card p-5 bg-[#FDF1ED] text-center">
+                        <span class="mm-experience-icon material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+                        <div class="font-bold text-[#421F06] mb-1">From Cart to Your Door</div>
+                        <p class="text-xs text-[#51443D]">Track orders, choose delivery options, and shop with confidence from checkout to arrival.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mm-home-featured-section space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-[#76593B]">Today's Picks</div>
+                        <h2 class="mm-section-title text-xl font-bold">Offers &amp; Featured Products</h2>
+                    </div>
+                    <h:link outcome="/shop.xhtml" styleClass="text-xs font-semibold text-[#421F06] hover:underline">Explore Catalog →</h:link>
+                </div>
+                <div class="mm-home-featured-grid">
+                    <ui:repeat value="#{storeMB.featuredProducts}" var="p" varStatus="productLoop" begin="0" end="3">
+                        <article class="mm-home-product-card mm-card mm-product-card #{productLoop.index eq 0 ? 'mm-home-product-featured' : 'mm-home-product-row'}">
+                            <div class="mm-home-product-media">
+                                <a href="#{request.contextPath}/productDetail.xhtml?id=#{p.productId}" class="block h-full">
+                                    <img src="#{p.imageUrl != null and not empty p.imageUrl ? request.contextPath.concat(p.imageUrl) : request.contextPath.concat('/resources/images/product-placeholder.svg')}"
+                                         onerror="this.onerror=null;this.src='#{request.contextPath}/resources/images/product-placeholder.svg';"
+                                         alt="#{p.productName}"/>
+                                </a>
+                                <h:panelGroup rendered="#{p.activePromoType == 'DISCOUNT'}">
+                                    <span class="absolute top-2.5 left-2.5 mm-badge-promo">-#{p.discountPercent}%</span>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{p.activePromoType == 'BUY1GET1'}">
+                                    <span class="absolute top-2.5 left-2.5 mm-badge-promo">Buy 1 Get 1</span>
+                                </h:panelGroup>
+                            </div>
+                            <div class="mm-home-product-body">
+                                <div class="text-[11px] text-[#76593B] font-medium">#{p.brand.brandName} • #{p.unit}</div>
+                                <a href="#{request.contextPath}/productDetail.xhtml?id=#{p.productId}"
+                                   class="block font-semibold text-base text-[#1F1B18] hover:text-[#5C3419] line-clamp-2">#{p.productName}</a>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="font-bold text-base text-[#1F1B18]">#{storeMB.formatVnd(p.salePrice)}</span>
+                                    <h:panelGroup rendered="#{p.activePromoType == 'DISCOUNT'}">
+                                        <span class="text-xs line-through text-slate-400">#{storeMB.formatVnd(p.unitCost)}</span>
+                                    </h:panelGroup>
+                                </div>
+                                <div class="text-[11px] text-[#51443D]">
+                                    ★ #{storeMB.getAvgRating(p.productId)} | Sold #{storeMB.getSoldQty(p.productId)} | Stock: #{p.quantity}
+                                </div>
+                                <h:form styleClass="mm-home-product-actions">
+                                    <h:commandButton value="#{p.outOfStock ? 'Out of Stock' : 'Add to Cart'}"
+                                                     disabled="#{p.outOfStock}"
+                                                     action="#{cartMB.addToCart(p.productId, 1)}"
+                                                     styleClass="flex-1 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer #{p.outOfStock ? 'bg-slate-200 text-slate-500' : 'mm-btn-primary'}">
+                                        <f:ajax execute="@this" render=":globalMessages :cartCount"/>
+                                    </h:commandButton>
+                                    <h:commandButton value="⚖" title="Compare"
+                                                     action="#{compareMB.addToCompare(p.productId)}"
+                                                     styleClass="px-3 py-2 rounded-lg border border-[#D6C3B9] text-xs hover:bg-[#F7ECE7] cursor-pointer"/>
+                                    <h:commandButton value="#{storeMB.isWishlisted(p.productId) ? '♥' : '♡'}" title="Wishlist"
+                                                     action="#{storeMB.toggleWishlist(p.productId)}"
+                                                     styleClass="px-3 py-2 rounded-lg border border-[#D6C3B9] text-xs text-[#BA1A1A] hover:bg-[#F7ECE7] cursor-pointer"/>
+                                </h:form>
+                            </div>
+                        </article>
+                    </ui:repeat>
+                </div>
+            </section>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

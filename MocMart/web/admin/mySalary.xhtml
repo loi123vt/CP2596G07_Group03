@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">My Payslips — MộcMart Staff</ui:define>
+    <ui:define name="content">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">My Monthly Payslips</h1>
+                <p class="text-sm text-[#51443D]">Verified working hours, overtime deductions, and net salary history.</p>
+            </div>
+            <a href="#{request.contextPath}/admin/export-excel?type=my-salary" class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export My Payslips (.xls)</a>
+        </div>
+
+        <div class="mm-card overflow-hidden">
+            <h:panelGroup rendered="#{empty shiftSalaryMB.mySalaries}">
+                <div class="p-6 text-sm text-[#51443D]">No payroll records available yet.</div>
+            </h:panelGroup>
+            <div class="overflow-x-auto">
+                <h:dataTable value="#{shiftSalaryMB.mySalaries}" var="s" rendered="#{not empty shiftSalaryMB.mySalaries}"
+                             styleClass="w-full text-sm text-left"
+                             headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                             rowClasses="border-b border-[#F3DFD5]">
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Period</div></f:facet>
+                        <div class="p-3 font-bold">#{s.payMonth}/#{s.payYear}</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Valid Hours</div></f:facet>
+                        <div class="p-3">#{s.totalHours} h</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Hourly Rate</div></f:facet>
+                        <div class="p-3">#{shiftSalaryMB.formatVnd(s.hourlyRate)}</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Deduction (OT)</div></f:facet>
+                        <div class="p-3 text-red-700">#{s.overtimeCount}x (-#{shiftSalaryMB.formatVnd(s.deduction)})</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Net Pay</div></f:facet>
+                        <div class="p-3 font-extrabold text-[#421F06]">#{shiftSalaryMB.formatVnd(s.netAmount)}</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Status</div></f:facet>
+                        <div class="p-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold #{s.status == 'APPROVED' or s.status == 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">#{s.status}</span>
+                        </div>
+                    </h:column>
+                </h:dataTable>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

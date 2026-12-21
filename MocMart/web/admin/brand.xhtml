@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Brands — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Brands Management</h1>
+                <p class="text-sm text-[#51443D]">Manage partner brands and suppliers across MộcMart.</p>
+            </div>
+            <a href="#{request.contextPath}/admin/export-excel?type=brands" class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export Excel</a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <h:panelGroup id="brandEditor" layout="block" styleClass="mm-card p-5 h-fit">
+                <h2 class="text-base font-bold text-[#421F06] mb-3">#{empty catalogAdminMB.formBrand.brandId ? 'Create Brand' : 'Edit Brand'}</h2>
+                <h:form id="brandEditForm" styleClass="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Brand Name *</label>
+                        <h:inputText value="#{catalogAdminMB.formBrand.brandName}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="e.g., Vinamilk"/>
+                    </div>
+                    <div class="flex gap-2">
+                        <h:commandButton value="Save" action="#{catalogAdminMB.saveBrand}" styleClass="mm-btn-primary px-5 py-2 rounded-xl text-sm font-bold cursor-pointer">
+                            <f:ajax execute="@form" render=":brandEditor :brandTable :adminMessages"/>
+                        </h:commandButton>
+                        <h:commandButton value="Reset" action="#{catalogAdminMB.resetBrand}" immediate="true" styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] text-sm cursor-pointer">
+                            <f:ajax execute="@this" render=":brandEditor :adminMessages"/>
+                        </h:commandButton>
+                    </div>
+                </h:form>
+            </h:panelGroup>
+
+            <h:panelGroup id="brandTable" layout="block" styleClass="lg:col-span-2 mm-card p-5">
+                <h:form id="brandSearchForm" styleClass="flex gap-2 mb-4">
+                    <h:inputText value="#{catalogAdminMB.searchBrand}" styleClass="flex-1 rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Search brands..."/>
+                    <h:commandButton value="Search" action="#{catalogAdminMB.loadAll}" styleClass="mm-btn-primary px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer">
+                        <f:ajax execute="@form" render=":brandTable :adminMessages"/>
+                    </h:commandButton>
+                </h:form>
+                <h:form id="brandRowsForm">
+                    <h:dataTable value="#{catalogAdminMB.brands}" var="b" styleClass="w-full text-sm text-left"
+                                 headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                 rowClasses="border-b border-[#F3DFD5]">
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">ID</div></f:facet>
+                            <div class="p-3 font-mono text-xs">#{b.brandId}</div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Brand Name</div></f:facet>
+                            <div class="p-3 font-bold">#{b.brandName}</div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Products</div></f:facet>
+                            <div class="p-3">#{catalogAdminMB.countBrandProducts(b.brandId)}</div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Actions</div></f:facet>
+                            <div class="p-3 flex gap-2 text-xs font-semibold">
+                                <h:commandLink value="Edit" action="#{catalogAdminMB.editBrand(b)}" styleClass="px-2.5 py-1 rounded-lg bg-[#FED6B0] text-[#421F06]">
+                                    <f:ajax execute="@this" render=":brandEditor :adminMessages"/>
+                                </h:commandLink>
+                                <h:commandLink value="Delete" action="#{catalogAdminMB.deleteBrand(b)}" onclick="return confirm('Delete this brand?');" styleClass="px-2.5 py-1 rounded-lg bg-red-50 text-red-700">
+                                    <f:ajax execute="@this" render=":brandTable :adminMessages"/>
+                                </h:commandLink>
+                            </div>
+                        </h:column>
+                    </h:dataTable>
+                </h:form>
+            </h:panelGroup>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

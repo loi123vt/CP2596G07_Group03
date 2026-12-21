@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">My Wishlist — MộcMart</ui:define>
+    <ui:define name="content">
+        <div class="mm-wishlist-page space-y-6">
+            <header class="pb-4 border-b border-[#D6C3B9]">
+                <div class="text-xs font-semibold uppercase tracking-wider text-[#421F06]">Customer Account</div>
+                <h1 class="text-2xl md:text-3xl font-bold text-[#1F1B18] mt-1">My Saved Wishlist</h1>
+            </header>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <ui:repeat value="#{storeMB.myWishlist}" var="w">
+                    <article class="mm-card overflow-hidden">
+                        <a href="#{request.contextPath}/productDetail.xhtml?id=#{w.product.productId}" class="mm-product-image block aspect-square bg-[#F7ECE7]">
+                            <img src="#{w.product.imageUrl != null and !w.product.imageUrl.isEmpty() ? request.contextPath.concat(w.product.imageUrl) : 'https://placehold.co/400x300/F7ECE7/421F06?text=MocMart'}"
+                                 alt="#{w.product.productName}" class="w-full h-full object-cover"/>
+                        </a>
+                        <div class="p-4 space-y-2">
+                        <a href="#{request.contextPath}/productDetail.xhtml?id=#{w.product.productId}" class="font-semibold text-base text-[#1F1B18] block">#{w.product.productName}</a>
+                        <div class="font-bold">#{storeMB.formatVnd(w.product.salePrice)}</div>
+                        <div class="text-xs text-[#76593B]">Stock: #{w.product.quantity}</div>
+                        <h:form styleClass="flex gap-2 pt-2">
+                            <h:commandButton value="Add to Cart" disabled="#{w.product.outOfStock}" action="#{cartMB.addToCart(w.product.productId, 1)}"
+                                             styleClass="flex-1 py-2 rounded mm-btn-primary text-xs font-bold cursor-pointer">
+                                <f:ajax execute="@this" render=":globalMessages :cartCount"/>
+                            </h:commandButton>
+                            <h:commandButton value="Remove" action="#{storeMB.toggleWishlist(w.product.productId)}"
+                                             styleClass="px-3 py-2 rounded border border-[#D6C3B9] text-xs text-[#BA1A1A] cursor-pointer"/>
+                        </h:form>
+                        </div>
+                    </article>
+                </ui:repeat>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

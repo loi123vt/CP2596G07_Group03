@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Vouchers — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Voucher &amp; Promo Codes</h1>
+                <p class="text-sm text-[#51443D]">Create discount codes, set limits, and scope to specific products.</p>
+            </div>
+            <a href="#{request.contextPath}/admin/export-excel?type=vouchers" class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export Excel</a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="mm-card p-5 h-fit">
+                <h2 class="text-base font-bold text-[#421F06] mb-3">#{empty voucherAdminMB.formVoucher.voucherId ? 'Create Voucher' : 'Edit Voucher'}</h2>
+                <h:form styleClass="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Code *</label>
+                        <h:inputText value="#{voucherAdminMB.formVoucher.code}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm uppercase" a:placeholder="MOCMART15"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Description</label>
+                        <h:inputText value="#{voucherAdminMB.formVoucher.description}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Type</label>
+                            <h:selectOneMenu value="#{voucherAdminMB.formVoucher.discountType}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                                <f:selectItem itemValue="PERCENT" itemLabel="Percent (%)"/>
+                                <f:selectItem itemValue="AMOUNT" itemLabel="Fixed (VND)"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Value *</label>
+                            <h:inputText value="#{voucherAdminMB.formVoucher.discountValue}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Min Order (VND)</label>
+                            <h:inputText value="#{voucherAdminMB.formVoucher.minOrderAmount}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Max Discount</label>
+                            <h:inputText value="#{voucherAdminMB.formVoucher.maxDiscountAmount}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Start Date *</label>
+                            <h:inputText value="#{voucherAdminMB.formVoucher.startDate}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="yyyy-MM-dd">
+                                <f:convertDateTime pattern="yyyy-MM-dd"/>
+                            </h:inputText>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">End Date *</label>
+                            <h:inputText value="#{voucherAdminMB.formVoucher.endDate}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="yyyy-MM-dd">
+                                <f:convertDateTime pattern="yyyy-MM-dd"/>
+                            </h:inputText>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Usage Limit</label>
+                            <h:inputText value="#{voucherAdminMB.formVoucher.usageLimit}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Per Customer</label>
+                            <h:inputText value="#{voucherAdminMB.formVoucher.usagePerCustomer}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Restrict to Products (Optional, Ctrl+Click)</label>
+                        <h:selectManyListbox value="#{voucherAdminMB.selectedProductIds}" size="4" styleClass="w-full rounded-xl border-[#E5D7CF] text-xs">
+                            <f:selectItems value="#{voucherAdminMB.allProducts}" var="p" itemValue="#{p.productId}" itemLabel="#{p.productName}"/>
+                        </h:selectManyListbox>
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <h:commandButton value="Save Voucher" action="#{voucherAdminMB.saveVoucher}" styleClass="mm-btn-primary px-5 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                        <h:commandButton value="Reset" action="#{voucherAdminMB.resetForm}" immediate="true" styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] text-sm cursor-pointer"/>
+                    </div>
+                </h:form>
+            </div>
+
+            <div class="lg:col-span-2 mm-card p-5">
+                <h:form styleClass="flex flex-wrap gap-2 mb-4">
+                    <h:commandLink value="All" action="#{voucherAdminMB.filterStatus('ALL')}" styleClass="px-3 py-1 rounded-full text-xs font-bold #{voucherAdminMB.statusFilter == 'ALL' ? 'bg-[#421F06] text-white' : 'bg-[#FDF1ED] text-[#51443D]'}"/>
+                    <h:commandLink value="Active" action="#{voucherAdminMB.filterStatus('ACTIVE')}" styleClass="px-3 py-1 rounded-full text-xs font-bold #{voucherAdminMB.statusFilter == 'ACTIVE' ? 'bg-emerald-700 text-white' : 'bg-[#FDF1ED] text-[#51443D]'}"/>
+                    <h:commandLink value="Upcoming" action="#{voucherAdminMB.filterStatus('UPCOMING')}" styleClass="px-3 py-1 rounded-full text-xs font-bold #{voucherAdminMB.statusFilter == 'UPCOMING' ? 'bg-amber-600 text-white' : 'bg-[#FDF1ED] text-[#51443D]'}"/>
+                    <h:commandLink value="Expired" action="#{voucherAdminMB.filterStatus('EXPIRED')}" styleClass="px-3 py-1 rounded-full text-xs font-bold #{voucherAdminMB.statusFilter == 'EXPIRED' ? 'bg-stone-600 text-white' : 'bg-[#FDF1ED] text-[#51443D]'}"/>
+                </h:form>
+
+                <h:form>
+                    <div class="overflow-x-auto">
+                        <h:dataTable value="#{voucherAdminMB.vouchers}" var="v" styleClass="w-full text-sm text-left"
+                                     headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                     rowClasses="border-b border-[#F3DFD5]">
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Code</div></f:facet>
+                                <div class="p-3">
+                                    <div class="font-extrabold text-[#421F06]">#{v.code}</div>
+                                    <div class="text-xs text-[#51443D]">#{v.description}</div>
+                                </div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Discount</div></f:facet>
+                                <div class="p-3 font-semibold">
+                                    #{v.discountType == 'PERCENT' ? v.discountValue.toPlainString().concat('%') : voucherAdminMB.formatVnd(v.discountValue)}
+                                </div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Usage / Total Given</div></f:facet>
+                                <div class="p-3 text-xs">
+                                    <div>#{v.usedCount} / #{empty v.usageLimit ? '&#8734;' : v.usageLimit}</div>
+                                    <div class="text-[#76593B]">#{voucherAdminMB.formatVnd(voucherAdminMB.getTotalDiscountGiven(v.voucherId))}</div>
+                                </div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Status</div></f:facet>
+                                <div class="p-3">
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#FED6B0] text-[#421F06]">#{v.lifecycleStatus}</span>
+                                </div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Actions</div></f:facet>
+                                <div class="p-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+                                    <h:commandLink value="Edit" action="#{voucherAdminMB.editVoucher(v)}" styleClass="px-2 py-1 rounded bg-[#FED6B0] text-[#421F06]"/>
+                                    <h:commandLink value="#{v.active ? 'Disable' : 'Enable'}" action="#{voucherAdminMB.toggleActive(v)}" styleClass="px-2 py-1 rounded bg-[#FDF1ED] text-[#51443D]"/>
+                                    <h:commandLink value="Delete" action="#{voucherAdminMB.deleteVoucher(v)}" onclick="return confirm('Delete or disable this voucher?');" styleClass="px-2 py-1 rounded bg-red-50 text-red-700"/>
+                                </div>
+                            </h:column>
+                        </h:dataTable>
+                    </div>
+                </h:form>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

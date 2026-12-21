@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title><ui:insert name="title">Admin Portal — MộcMart</ui:insert></title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800&amp;family=Noto+Serif:wght@600;700&amp;display=swap"/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"/>
+    <link rel="stylesheet" href="#{request.contextPath}/resources/css/mocmart.css"/>
+    <script src="#{request.contextPath}/resources/js/mocmart.js"></script>
+</h:head>
+<h:body styleClass="mm-admin-shell min-h-screen flex bg-[#FFF8F5] text-[#1F1B18]">
+    <!-- Sidebar -->
+    <aside class="mm-admin-sidebar w-64 shrink-0 bg-[#FDF1ED] text-[#1F1B18] flex flex-col min-h-screen no-print">
+        <div class="mm-admin-brand p-5 border-b border-[#D6C3B9]">
+            <h:link outcome="/admin/dashboard.xhtml" styleClass="flex items-center gap-2.5 text-[#1F1B18]">
+                <span class="material-symbols-outlined text-2xl text-[#421F06]" aria-hidden="true">storefront</span>
+                <span class="font-bold text-lg">MộcMart</span>
+            </h:link>
+            <span class="mm-role-badge">#{authMB.admin ? 'ADMIN' : 'STAFF'}</span>
+        </div>
+
+        <nav class="mm-admin-nav flex-1 p-3 space-y-1 text-sm" aria-label="Admin Navigation">
+            <h:link outcome="/admin/dashboard.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/dashboard.xhtml' ? 'is-active' : ''}">
+                <span class="material-symbols-outlined" aria-hidden="true">dashboard</span>
+                Dashboard
+            </h:link>
+            <div class="mm-admin-nav-heading">Sales &amp; Orders</div>
+            <h:link outcome="/admin/order.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/order.xhtml' ? 'is-active' : ''}">
+                <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                Orders
+            </h:link>
+            <h:link outcome="/admin/review.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/review.xhtml' ? 'is-active' : ''}">
+                <span class="material-symbols-outlined" aria-hidden="true">reviews</span>
+                Ratings &amp; Reviews
+            </h:link>
+
+            <h:panelGroup rendered="#{authMB.admin}" layout="block">
+                <div class="mm-admin-nav-heading">Catalog &amp; Stock</div>
+                <h:link outcome="/admin/product.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/product.xhtml' or facesContext.viewRoot.viewId eq '/admin/productForm.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
+                    Products &amp; AI Auto-Fill
+                </h:link>
+                <h:link outcome="/admin/category.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/category.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">category</span>
+                    Categories
+                </h:link>
+                <h:link outcome="/admin/brand.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/brand.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">sell</span>
+                    Brands
+                </h:link>
+                <h:link outcome="/admin/voucher.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/voucher.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+                    Vouchers
+                </h:link>
+
+                <div class="mm-admin-nav-heading">People &amp; Content</div>
+                <h:link outcome="/admin/user.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/user.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">group</span>
+                    Users &amp; Staff
+                </h:link>
+                <h:link outcome="/admin/shift.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/shift.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+                    Shifts &amp; Attendance
+                </h:link>
+                <h:link outcome="/admin/salary.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/salary.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+                    Payroll &amp; Salary
+                </h:link>
+                <h:link outcome="/admin/banner.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/banner.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">image</span>
+                    Banners
+                </h:link>
+                <h:link outcome="/admin/news.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/news.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">article</span>
+                    Product News
+                </h:link>
+            </h:panelGroup>
+
+            <h:panelGroup rendered="#{authMB.staff}" layout="block">
+                <div class="mm-admin-nav-heading">My Schedule</div>
+                <h:link outcome="/admin/myShift.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/myShift.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+                    My Shifts
+                </h:link>
+                <h:link outcome="/admin/mySalary.xhtml" styleClass="mm-admin-nav-link block px-3.5 py-2.5 rounded hover:bg-[#F7ECE7] font-medium #{facesContext.viewRoot.viewId eq '/admin/mySalary.xhtml' ? 'is-active' : ''}">
+                    <span class="material-symbols-outlined" aria-hidden="true">receipt</span>
+                    My Payslips
+                </h:link>
+            </h:panelGroup>
+        </nav>
+
+        <div class="mm-admin-user p-4 border-t border-[#D6C3B9] text-xs space-y-2">
+            <div class="font-semibold text-[#1F1B18]">#{authMB.loggedUser.displayName}</div>
+            <div class="text-[#51443D]">Role: #{authMB.loggedUser.role}</div>
+            <div class="flex items-center justify-between pt-1">
+                <h:link outcome="/index.xhtml" styleClass="text-[#421F06] font-semibold hover:underline">Storefront</h:link>
+                <h:form styleClass="inline">
+                    <h:commandLink value="Sign Out" action="#{authMB.logout}" styleClass="text-[#BA1A1A] font-semibold hover:underline"/>
+                </h:form>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="mm-admin-workspace flex-1 flex flex-col min-w-0">
+        <h:panelGroup rendered="#{authMB.staffOvertimeWarning}">
+            <div class="bg-[#BA1A1A] text-white text-xs font-semibold px-6 py-2.5 flex items-center justify-between">
+                <span>Overtime Warning: Your assigned shift has ended. You will be automatically signed out in 15 minutes.</span>
+                <h:form><h:commandButton value="Sign Out Now" action="#{authMB.logout}" styleClass="px-3 py-1 bg-white text-[#BA1A1A] rounded font-bold cursor-pointer"/></h:form>
+            </div>
+        </h:panelGroup>
+
+        <main class="mm-admin-main flex-1 p-6 lg:p-8 max-w-none w-full">
+            <h:messages id="adminMessages" globalOnly="false" styleClass="mm-msg-list mb-4"
+                        infoClass="mm-message-success" warnClass="mm-message-warning"
+                        errorClass="mm-message-error" fatalClass="mm-message-error"/>
+            <ui:insert name="content"/>
+        </main>
+    </div>
+</h:body>
+</html>

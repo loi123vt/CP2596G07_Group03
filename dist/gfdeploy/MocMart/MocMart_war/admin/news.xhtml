@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Product News — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="mb-6">
+            <h1 class="text-2xl font-extrabold text-[#421F06]">Product News &amp; Recipes</h1>
+            <p class="text-sm text-[#51443D]">Publish cooking tips, seasonal guides, and link featured products.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="mm-card p-5 h-fit">
+                <h2 class="text-base font-bold text-[#421F06] mb-3">#{empty bannerNewsMB.formNews.newsId ? 'Create Article' : 'Edit Article'}</h2>
+                <h:form enctype="multipart/form-data" styleClass="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Title *</label>
+                        <h:inputText value="#{bannerNewsMB.formNews.title}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Summary</label>
+                        <h:inputTextarea value="#{bannerNewsMB.formNews.summary}" rows="2" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Content *</label>
+                        <h:inputTextarea value="#{bannerNewsMB.formNews.content}" rows="5" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Upload Thumbnail</label>
+                        <h:inputFile value="#{bannerNewsMB.newsThumbPart}" styleClass="w-full text-xs"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Or Thumbnail URL</label>
+                        <h:inputText value="#{bannerNewsMB.formNews.thumbnailUrl}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="https://..."/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Status</label>
+                        <h:selectOneMenu value="#{bannerNewsMB.formNews.status}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                            <f:selectItem itemValue="PUBLISHED" itemLabel="Published"/>
+                            <f:selectItem itemValue="DRAFT" itemLabel="Draft"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Linked Products (Ctrl+Click)</label>
+                        <h:selectManyListbox value="#{bannerNewsMB.linkedProductIds}" size="4" styleClass="w-full rounded-xl border-[#E5D7CF] text-xs">
+                            <f:selectItems value="#{bannerNewsMB.allProducts}" var="p" itemValue="#{p.productId}" itemLabel="#{p.productName}"/>
+                        </h:selectManyListbox>
+                    </div>
+                    <div class="flex gap-2">
+                        <h:commandButton value="Save Article" action="#{bannerNewsMB.saveNews}" styleClass="mm-btn-primary px-5 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                        <h:commandButton value="Reset" action="#{bannerNewsMB.resetNews}" immediate="true" styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] text-sm cursor-pointer"/>
+                    </div>
+                </h:form>
+            </div>
+
+            <div class="lg:col-span-2 mm-card overflow-hidden">
+                <h:form>
+                    <div class="overflow-x-auto">
+                        <h:dataTable value="#{bannerNewsMB.newsList}" var="n" styleClass="w-full text-sm text-left"
+                                     headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                     rowClasses="border-b border-[#F3DFD5]">
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Article</div></f:facet>
+                                <div class="p-3">
+                                    <div class="font-bold text-[#421F06]">#{n.title}</div>
+                                    <div class="text-xs text-[#51443D]">#{n.summary}</div>
+                                </div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Views / Status</div></f:facet>
+                                <div class="p-3 text-xs">
+                                    <span class="px-2 py-0.5 rounded-full font-bold #{n.status == 'PUBLISHED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">#{n.status}</span>
+                                    <div class="mt-1 text-[#76593B]">#{n.viewCount} views</div>
+                                </div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Actions</div></f:facet>
+                                <div class="p-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+                                    <h:commandLink value="Edit" action="#{bannerNewsMB.editNews(n)}" styleClass="px-2 py-1 rounded bg-[#FED6B0] text-[#421F06]"/>
+                                    <h:commandLink value="Delete" action="#{bannerNewsMB.deleteNews(n)}" onclick="return confirm('Delete this article?');" styleClass="px-2 py-1 rounded bg-red-50 text-red-700"/>
+                                </div>
+                            </h:column>
+                        </h:dataTable>
+                    </div>
+                </h:form>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

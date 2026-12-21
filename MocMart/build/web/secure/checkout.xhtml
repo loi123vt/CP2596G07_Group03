@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">Checkout — MộcMart</ui:define>
+    <ui:define name="content">
+        <section class="mm-checkout-page space-y-6">
+            <header class="pb-4 border-b border-[#D6C3B9]">
+                <h:link outcome="/secure/cart.xhtml" styleClass="text-xs font-semibold text-[#76593B] hover:text-[#421F06]">← Back to Cart</h:link>
+                <h1 class="text-2xl md:text-3xl font-bold text-[#1F1B18] mt-2">Checkout &amp; Order Confirmation</h1>
+            </header>
+        <h:form styleClass="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7 space-y-5">
+                <div class="mm-card p-6 space-y-4">
+                    <h2 class="font-bold text-lg text-[#421F06]"><span class="material-symbols-outlined mr-2" aria-hidden="true">location_on</span>Delivery Information</h2>
+                    <div><label class="block text-xs font-semibold mb-1">Shipping Address *</label><h:inputText value="#{cartMB.shippingAddress}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">Receiver Phone *</label><h:inputText value="#{cartMB.receiverPhone}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                </div>
+
+                <div class="mm-card p-6 space-y-3">
+                    <h2 class="font-bold text-lg text-[#421F06]"><span class="material-symbols-outlined mr-2" aria-hidden="true">local_shipping</span>Delivery Method</h2>
+                    <h:selectOneRadio value="#{cartMB.shippingMethod}" layout="pageDirection" styleClass="space-y-2 text-sm">
+                        <f:selectItem itemValue="STANDARD" itemLabel="Standard Delivery — 12.000đ"/>
+                        <f:selectItem itemValue="FAST" itemLabel="Fast Delivery — 20.000đ"/>
+                        <f:selectItem itemValue="EXPRESS" itemLabel="Same-Day Express — 35.000đ"/>
+                        <f:ajax render="summaryBox"/>
+                    </h:selectOneRadio>
+                </div>
+
+                <div class="mm-card p-6 space-y-3">
+                    <h2 class="font-bold text-lg text-[#421F06]"><span class="material-symbols-outlined mr-2" aria-hidden="true">payments</span>Payment Method</h2>
+                    <h:selectOneRadio value="#{cartMB.paymentMethod}" layout="pageDirection" styleClass="space-y-2 text-sm">
+                        <f:selectItem itemValue="CASH" itemLabel="Cash on Delivery (COD)"/>
+                        <f:selectItem itemValue="QR" itemLabel="VietQR Bank Transfer (Dynamic QR on Order Confirmation)"/>
+                        <f:selectItem itemValue="CARD" itemLabel="Saved Credit Card (#{authMB.loggedUser.creditCardNumber != null ? authMB.loggedUser.creditCardNumber : 'Not set'})"/>
+                    </h:selectOneRadio>
+                </div>
+            </div>
+
+            <h:panelGroup id="summaryBox" layout="block" styleClass="mm-card p-6 space-y-4 h-fit lg:col-span-5">
+                <h2 class="font-extrabold text-lg text-[#421F06]">Voucher &amp; Total</h2>
+                <div class="flex gap-2">
+                    <h:inputText value="#{cartMB.voucherCode}" styleClass="flex-1 rounded-xl border-[#E5D7CF] text-xs"/>
+                    <h:commandButton value="Apply" action="#{cartMB.applyVoucher}" styleClass="px-3.5 py-2 rounded-xl mm-btn-teal text-xs font-bold cursor-pointer"/>
+                </div>
+                <p class="text-[11px] text-[#76593B]">Note: Vouchers apply only to non-promotional products in your cart.</p>
+                <div class="space-y-2 text-sm border-t border-[#E5D7CF] pt-3">
+                    <div class="flex justify-between"><span>Subtotal</span><span>#{cartMB.formatVnd(cartMB.subtotal)}</span></div>
+                    <div class="flex justify-between text-emerald-700"><span>Voucher Discount</span><span>-#{cartMB.formatVnd(cartMB.voucherDiscount)}</span></div>
+                    <div class="flex justify-between"><span>Shipping Fee</span><span>#{cartMB.formatVnd(cartMB.shippingFee)}</span></div>
+                    <div class="flex justify-between font-extrabold text-base text-[#421F06] border-t pt-2">
+                        <span>Total Payable</span><span>#{cartMB.formatVnd(cartMB.grandTotal)}</span>
+                    </div>
+                </div>
+                <h:commandButton value="Place Order" action="#{cartMB.placeOrder}"
+                                 styleClass="w-full py-3 rounded-xl mm-btn-primary text-sm font-bold cursor-pointer"/>
+            </h:panelGroup>
+        </h:form>
+        </section>
+    </ui:define>
+</ui:composition>
+</html>

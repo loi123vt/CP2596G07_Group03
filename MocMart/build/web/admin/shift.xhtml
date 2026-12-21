@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Shifts &amp; Attendance — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Staff Shifts &amp; Attendance</h1>
+                <p class="text-sm text-[#51443D]">Assign work shifts and audit login/logout attendance logs.</p>
+            </div>
+            <a href="#{request.contextPath}/admin/export-excel?type=attendance&amp;year=#{shiftSalaryMB.selectedYear}&amp;month=#{shiftSalaryMB.selectedMonth}"
+               class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export Attendance (.xls)</a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            <!-- Assign Shift Form -->
+            <div class="mm-card p-5 h-fit">
+                <h2 class="text-base font-bold text-[#421F06] mb-3">Assign Work Shift</h2>
+                <h:form styleClass="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Staff Member *</label>
+                        <h:selectOneMenu value="#{shiftSalaryMB.assignStaffId}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                            <f:selectItem itemValue="#{null}" itemLabel="-- Select Staff --"/>
+                            <f:selectItems value="#{shiftSalaryMB.staffList}" var="s" itemValue="#{s.userId}" itemLabel="#{s.displayName} (#{s.position})"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Shift *</label>
+                        <h:selectOneMenu value="#{shiftSalaryMB.assignShiftId}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                            <f:selectItem itemValue="#{null}" itemLabel="-- Select Shift --"/>
+                            <f:selectItems value="#{shiftSalaryMB.shifts}" var="sh" itemValue="#{sh.shiftId}" itemLabel="#{sh.shiftName} (#{sh.startTime} - #{sh.endTime})"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Work Date *</label>
+                        <h:inputText value="#{shiftSalaryMB.assignWorkDate}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="yyyy-MM-dd">
+                            <f:convertDateTime pattern="yyyy-MM-dd"/>
+                        </h:inputText>
+                    </div>
+                    <h:commandButton value="Assign Shift" action="#{shiftSalaryMB.assignShift}" styleClass="w-full mm-btn-primary py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                </h:form>
+            </div>
+
+            <!-- Assigned Shifts List -->
+            <div class="lg:col-span-2 mm-card p-5">
+                <h2 class="text-base font-bold text-[#421F06] mb-3">Scheduled Shift Assignments</h2>
+                <h:form>
+                    <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                        <h:dataTable value="#{shiftSalaryMB.registrations}" var="reg" styleClass="w-full text-sm text-left"
+                                     headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                     rowClasses="border-b border-[#F3DFD5]">
+                            <h:column>
+                                <f:facet name="header"><div class="p-2.5">Date</div></f:facet>
+                                <div class="p-2.5 font-semibold"><h:outputText value="#{reg.workDate}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText></div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-2.5">Staff</div></f:facet>
+                                <div class="p-2.5">#{reg.user.displayName}</div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-2.5">Shift</div></f:facet>
+                                <div class="p-2.5">#{reg.shift.shiftName} (#{reg.shift.startTime} - #{reg.shift.endTime})</div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-2.5">Status</div></f:facet>
+                                <div class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">#{reg.status}</span></div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-2.5">Action</div></f:facet>
+                                <div class="p-2.5">
+                                    <h:commandLink value="Remove" action="#{shiftSalaryMB.deleteRegistration(reg.registrationId)}"
+                                                   onclick="return confirm('Remove this shift assignment?');"
+                                                   styleClass="text-xs font-bold text-red-700 hover:underline"/>
+                                </div>
+                            </h:column>
+                        </h:dataTable>
+                    </div>
+                </h:form>
+            </div>
+        </div>
+
+        <!-- Attendance Report -->
+        <div class="mm-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-base font-bold text-[#421F06]">Attendance &amp; Valid Hours Report</h2>
+                <h:form styleClass="flex flex-wrap gap-2">
+                    <h:selectOneMenu value="#{shiftSalaryMB.filterStaffId}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                        <f:selectItem itemValue="#{null}" itemLabel="All Staff"/>
+                        <f:selectItems value="#{shiftSalaryMB.staffList}" var="s" itemValue="#{s.userId}" itemLabel="#{s.displayName}"/>
+                    </h:selectOneMenu>
+                    <h:selectOneMenu value="#{shiftSalaryMB.selectedMonth}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                        <f:selectItem itemValue="1" itemLabel="01"/><f:selectItem itemValue="2" itemLabel="02"/>
+                        <f:selectItem itemValue="3" itemLabel="03"/><f:selectItem itemValue="4" itemLabel="04"/>
+                        <f:selectItem itemValue="5" itemLabel="05"/><f:selectItem itemValue="6" itemLabel="06"/>
+                        <f:selectItem itemValue="7" itemLabel="07"/><f:selectItem itemValue="8" itemLabel="08"/>
+                        <f:selectItem itemValue="9" itemLabel="09"/><f:selectItem itemValue="10" itemLabel="10"/>
+                        <f:selectItem itemValue="11" itemLabel="11"/><f:selectItem itemValue="12" itemLabel="12"/>
+                    </h:selectOneMenu>
+                    <h:inputText value="#{shiftSalaryMB.selectedYear}" styleClass="w-20 rounded-xl border-[#E5D7CF] text-sm"/>
+                    <h:commandButton value="Load Report" action="#{shiftSalaryMB.loadShiftAndAttendance}" styleClass="mm-btn-primary px-4 py-1.5 rounded-xl text-sm font-semibold cursor-pointer"/>
+                </h:form>
+            </div>
+
+            <div class="overflow-x-auto">
+                <h:dataTable value="#{shiftSalaryMB.attendanceRows}" var="a" styleClass="w-full text-sm text-left"
+                             headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                             rowClasses="border-b border-[#F3DFD5]">
+                    <h:column>
+                        <f:facet name="header"><div class="p-2.5">Staff</div></f:facet>
+                        <div class="p-2.5 font-semibold">#{a.staffName} <span class="text-xs text-[#76593B]">(#{a.position})</span></div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-2.5">Date &amp; Shift</div></f:facet>
+                        <div class="p-2.5">
+                            <h:outputText value="#{a.workDate}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText> · #{a.shiftName} (#{a.shiftWindow})
+                        </div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-2.5">Check-In / Out</div></f:facet>
+                        <div class="p-2.5 text-xs">
+                            <h:outputText value="#{a.loginTime}"><f:convertDateTime pattern="HH:mm"/></h:outputText> &#8594;
+                            <h:outputText value="#{a.logoutTime}"><f:convertDateTime pattern="HH:mm"/></h:outputText>
+                        </div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-2.5">Valid Hours</div></f:facet>
+                        <div class="p-2.5 font-bold text-[#421F06]">#{a.validHours} h</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-2.5">Note / Overtime</div></f:facet>
+                        <div class="p-2.5 text-xs">
+                            <h:panelGroup rendered="#{a.overtime}"><span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold mr-1">OT</span></h:panelGroup>
+                            #{a.systemNote}
+                        </div>
+                    </h:column>
+                </h:dataTable>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

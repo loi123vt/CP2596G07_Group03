@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">My Orders — MộcMart</ui:define>
+    <ui:define name="content">
+        <div class="mm-order-history space-y-6">
+            <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#D6C3B9]">
+                <div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-[#421F06]">#{authMB.loggedUser.displayName} · @#{authMB.loggedUser.username}</div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-[#1F1B18] mt-1">Order History</h1>
+                </div>
+                <h:link outcome="/secure/profile.xhtml" styleClass="inline-flex items-center gap-2 px-4 py-2 rounded border border-[#D6C3B9] bg-white text-sm font-semibold text-[#1F1B18] hover:border-[#421F06]">
+                    <span class="material-symbols-outlined text-lg text-[#421F06]" aria-hidden="true">person</span>My Account
+                </h:link>
+            </header>
+            <h:panelGroup id="orderCards" layout="block">
+            <ui:repeat value="#{cartMB.myOrders}" var="o">
+                <article class="mm-order-card mm-card p-5 md:p-6 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-3 border-b border-[#E5D7CF] pb-3">
+                        <div>
+                            <span class="font-extrabold text-[#421F06]">#{o.orderCode}</span>
+                            <span class="ml-2 text-xs text-[#76593B]"><h:outputText value="#{o.dateOfPurchase}"><f:convertDateTime pattern="dd/MM/yyyy HH:mm"/></h:outputText></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#FED6B0] text-[#421F06]">#{o.status}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F7ECE7]">#{o.paymentMethod} • #{o.paymentStatus}</span>
+                            <a href="#{request.contextPath}/secure/invoice.xhtml?id=#{o.orderId}" target="_blank"
+                               class="px-3 py-1 rounded-lg border text-xs font-bold text-[#002D30] hover:bg-[#F7ECE7]">Print E-Invoice</a>
+                        </div>
+                    </div>
+
+                    <!-- VietQR Box if Pending QR -->
+                    <h:panelGroup rendered="#{o.paymentMethod == 'QR' and o.status == 'PENDING' and o.paymentStatus == 'UNPAID'}">
+                        <div class="p-4 rounded-xl bg-teal-50 border border-teal-200 flex flex-wrap items-center gap-5">
+                            <img src="#{cartMB.getVietQrUrl(o)}" alt="VietQR" class="w-36 h-36 rounded-lg border bg-white"/>
+                            <div class="space-y-2 text-xs">
+                                <div class="font-bold text-sm text-[#002D30]">Scan VietQR to Pay #{cartMB.formatVnd(o.amount)}</div>
+                                <p>Transfer Content: <strong>MOCMART #{o.orderCode}</strong> (Orders unpaid after 30 minutes are auto-cancelled).</p>
+                                <h:form rendered="#{not cartMB.hasPendingQrTransferNotice(o.orderId)}">
+                                    <h:commandButton value="I Have Transferred" action="#{cartMB.notifyQrTransferred(o.orderId)}"
+                                                     styleClass="px-4 py-2 rounded-lg mm-btn-teal text-xs font-bold cursor-pointer">
+                                        <f:ajax execute="@this" render=":orderCards :globalMessages"/>
+                                    </h:commandButton>
+                                </h:form>
+                                <h:panelGroup rendered="#{cartMB.hasPendingQrTransferNotice(o.orderId)}">
+                                    <p class="font-semibold text-emerald-800">Transfer reported. Your payment is awaiting staff verification.</p>
+                                </h:panelGroup>
+                            </div>
+                        </div>
+                    </h:panelGroup>
+
+                    <div class="divide-y divide-[#F1E6E1] text-sm">
+                        <ui:repeat value="#{cartMB.getOrderDetails(o.orderId)}" var="d">
+                            <div class="py-2 flex justify-between items-center">
+                                <div>
+                                    <span class="font-semibold">#{d.product.productName}</span> × #{d.quantity}
+                                    <h:panelGroup rendered="#{d.freeQty gt 0}"><span class="text-xs text-emerald-700 font-bold"> (+#{d.freeQty} Free)</span></h:panelGroup>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="font-bold">#{cartMB.formatVnd(d.lineTotal)}</span>
+                                    <h:panelGroup rendered="#{(o.status == 'DELIVERED' or o.status == 'COMPLETED') and !cartMB.hasReviewed(o.orderId, d.product.productId)}">
+                                        <h:form styleClass="inline">
+                                            <h:commandButton value="Write Review" action="#{cartMB.setReviewOrderId(o.orderId)}"
+                                                             styleClass="px-2.5 py-1 rounded bg-[#FED6B0] text-[#421F06] text-xs font-bold cursor-pointer">
+                                                <f:setPropertyActionListener target="#{cartMB.reviewProductId}" value="#{d.product.productId}"/>
+                                            </h:commandButton>
+                                        </h:form>
+                                    </h:panelGroup>
+                                </div>
+                            </div>
+                        </ui:repeat>
+                    </div>
+
+                    <div class="flex flex-wrap justify-between items-center pt-2 border-t border-[#E5D7CF] text-sm">
+                        <div class="text-xs text-[#51443D]">Shipping: #{o.shippingMethod} (#{cartMB.formatVnd(o.shippingFee)}) • Voucher: -#{cartMB.formatVnd(o.voucherDiscount)}</div>
+                        <div class="font-extrabold text-base text-[#421F06]">Total: #{cartMB.formatVnd(o.amount)}</div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <h:form rendered="#{o.status == 'DELIVERED'}">
+                            <h:commandButton value="Confirm Received" action="#{cartMB.confirmReceived(o.orderId)}"
+                                             styleClass="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                                <f:ajax execute="@this" render=":orderCards :globalMessages"/>
+                            </h:commandButton>
+                            <h:commandButton value="Return / Refund Request" action="#{cartMB.openRefuseRequest(o.orderId)}"
+                                             styleClass="ml-2 px-4 py-2 rounded-xl border border-[#BA1A1A] text-[#BA1A1A] text-xs font-bold cursor-pointer">
+                                <f:ajax execute="@this" render=":orderCards :globalMessages"/>
+                            </h:commandButton>
+                        </h:form>
+                        <h:form rendered="#{o.status == 'PENDING'}">
+                            <h:commandButton value="Request Cancellation" action="#{cartMB.openCancelRequest(o.orderId)}"
+                                             styleClass="px-4 py-2 rounded-xl border border-[#BA1A1A] text-[#BA1A1A] text-xs font-bold cursor-pointer">
+                                <f:ajax execute="@this" render=":orderCards :globalMessages"/>
+                            </h:commandButton>
+                        </h:form>
+                        <h:panelGroup rendered="#{o.status == 'CANCEL_REQUESTED'}" layout="block">
+                            <p class="text-sm font-semibold text-amber-800">Cancellation request submitted and awaiting staff review.</p>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{o.status == 'REFUSE_REQUESTED'}" layout="block">
+                            <p class="text-sm font-semibold text-amber-800">Return and refund request submitted and awaiting staff review.</p>
+                        </h:panelGroup>
+                    </div>
+                    <h:panelGroup rendered="#{cartMB.actionOrderId == o.orderId}" layout="block">
+                        <div class="rounded-xl border-2 border-[#D6C3B9] bg-[#FFF8F5] p-5 space-y-3">
+                            <h3 class="font-bold text-[#421F06]">
+                                #{cartMB.actionType == 'CANCEL' ? 'Request cancellation' : 'Request return and refund'} — #{o.orderCode}
+                            </h3>
+                            <h:form id="requestOrderForm" styleClass="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-semibold mb-1">Reason *</label>
+                                    <h:inputTextarea id="actionReason" value="#{cartMB.actionReason}" required="true"
+                                                     requiredMessage="Please enter a reason before submitting the request."
+                                                     maxlength="200" rows="3"
+                                                     styleClass="w-full rounded-xl border-[#D6C3B9] text-sm"/>
+                                    <h:message for="actionReason" styleClass="block mt-1 text-xs text-red-700"/>
+                                </div>
+                                <h:panelGroup rendered="#{cartMB.actionType == 'REFUSE' and o.paymentStatus == 'PAID' and o.paymentMethod != 'CASH'}" layout="block" styleClass="md:col-span-2">
+                                    <div class="text-xs text-[#51443D] mb-2">Enter bank details for the refund.</div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div><label class="block text-xs font-semibold mb-1">Refund Bank *</label><h:inputText value="#{cartMB.refundBank}" required="true" requiredMessage="Please enter the refund bank." styleClass="w-full rounded-xl border-[#D6C3B9] text-sm"/></div>
+                                        <div><label class="block text-xs font-semibold mb-1">Bank Account Number *</label><h:inputText value="#{cartMB.refundAccNum}" required="true" requiredMessage="Please enter the refund account number." styleClass="w-full rounded-xl border-[#D6C3B9] text-sm"/></div>
+                                        <div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">Account Holder Name *</label><h:inputText value="#{cartMB.refundAccName}" required="true" requiredMessage="Please enter the account holder name." styleClass="w-full rounded-xl border-[#D6C3B9] text-sm"/></div>
+                                    </div>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{cartMB.actionType == 'CANCEL' and o.paymentMethod == 'QR' and (o.paymentStatus == 'PAID' or cartMB.hasPendingQrTransferNotice(o.orderId))}" layout="block" styleClass="md:col-span-2">
+                                    <div class="text-xs text-[#51443D] mb-2">This QR payment was reported or verified. Enter bank details for a possible refund.</div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div><label class="block text-xs font-semibold mb-1">Refund Bank *</label><h:inputText value="#{cartMB.refundBank}" required="true" requiredMessage="Please enter the refund bank." styleClass="w-full rounded-xl border-[#D6C3B9] text-sm"/></div>
+                                        <div><label class="block text-xs font-semibold mb-1">Bank Account Number *</label><h:inputText value="#{cartMB.refundAccNum}" required="true" requiredMessage="Please enter the refund account number." styleClass="w-full rounded-xl border-[#D6C3B9] text-sm"/></div>
+                                        <div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">Account Holder Name *</label><h:inputText value="#{cartMB.refundAccName}" required="true" requiredMessage="Please enter the account holder name." styleClass="w-full rounded-xl border-[#D6C3B9] text-sm"/></div>
+                                    </div>
+                                </h:panelGroup>
+                                <div class="md:col-span-2 flex gap-2">
+                                    <h:commandButton value="Submit Cancellation Request" rendered="#{cartMB.actionType == 'CANCEL'}"
+                                                     action="#{cartMB.submitCancelRequest}"
+                                                     styleClass="px-4 py-2 rounded-xl bg-[#421F06] text-white text-xs font-bold cursor-pointer">
+                                        <f:ajax execute="@form" render=":orderCards :globalMessages"/>
+                                    </h:commandButton>
+                                    <h:commandButton value="Submit Return / Refund Request" rendered="#{cartMB.actionType == 'REFUSE'}"
+                                                     action="#{cartMB.submitRefuseRequest}"
+                                                     styleClass="px-4 py-2 rounded-xl bg-[#421F06] text-white text-xs font-bold cursor-pointer">
+                                        <f:ajax execute="@form" render=":orderCards :globalMessages"/>
+                                    </h:commandButton>
+                                    <h:commandButton value="Close" action="#{cartMB.clearOrderAction}" immediate="true"
+                                                     styleClass="px-4 py-2 rounded-xl border border-[#D6C3B9] text-xs font-bold cursor-pointer">
+                                        <f:ajax execute="@this" render=":orderCards"/>
+                                    </h:commandButton>
+                                </div>
+                            </h:form>
+                        </div>
+                    </h:panelGroup>
+                </article>
+            </ui:repeat>
+            </h:panelGroup>
+
+            <!-- Review Box -->
+            <h:panelGroup rendered="#{cartMB.reviewProductId != null}">
+                <div class="mm-card p-6 border-2 border-[#421F06] space-y-3">
+                    <h3 class="font-bold text-[#421F06]">Rate &amp; Review Product ##{cartMB.reviewProductId}</h3>
+                    <h:form styleClass="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Star Rating (1 to 5)</label>
+                            <h:selectOneMenu value="#{cartMB.reviewRating}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                                <f:selectItem itemValue="5" itemLabel="★★★★★ (5 - Excellent)"/>
+                                <f:selectItem itemValue="4" itemLabel="★★★★ (4 - Good)"/>
+                                <f:selectItem itemValue="3" itemLabel="★★★ (3 - Average)"/>
+                                <f:selectItem itemValue="2" itemLabel="★★ (2 - Fair)"/>
+                                <f:selectItem itemValue="1" itemLabel="★ (1 - Poor)"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <div><label class="block text-xs font-semibold mb-1">Comment (max 500 chars)</label><h:inputTextarea value="#{cartMB.reviewComment}" rows="3" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                        <h:commandButton value="Post Verified Review" action="#{cartMB.submitReview}" styleClass="px-5 py-2 rounded-xl mm-btn-primary text-xs font-bold cursor-pointer"/>
+                    </h:form>
+                </div>
+            </h:panelGroup>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

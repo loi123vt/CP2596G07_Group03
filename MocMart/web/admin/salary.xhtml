@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Payroll &amp; Salary — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Monthly Payroll Management</h1>
+                <p class="text-sm text-[#51443D]">Total Period Expense: <strong class="text-[#002D30]">#{shiftSalaryMB.formatVnd(shiftSalaryMB.totalPayrollExpense)}</strong></p>
+            </div>
+            <h:form styleClass="flex flex-wrap items-center gap-2">
+                <h:selectOneMenu value="#{shiftSalaryMB.selectedMonth}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                    <f:selectItem itemValue="1" itemLabel="Month 01"/><f:selectItem itemValue="2" itemLabel="Month 02"/>
+                    <f:selectItem itemValue="3" itemLabel="Month 03"/><f:selectItem itemValue="4" itemLabel="Month 04"/>
+                    <f:selectItem itemValue="5" itemLabel="Month 05"/><f:selectItem itemValue="6" itemLabel="Month 06"/>
+                    <f:selectItem itemValue="7" itemLabel="Month 07"/><f:selectItem itemValue="8" itemLabel="Month 08"/>
+                    <f:selectItem itemValue="9" itemLabel="Month 09"/><f:selectItem itemValue="10" itemLabel="Month 10"/>
+                    <f:selectItem itemValue="11" itemLabel="Month 11"/><f:selectItem itemValue="12" itemLabel="Month 12"/>
+                </h:selectOneMenu>
+                <h:inputText value="#{shiftSalaryMB.selectedYear}" styleClass="w-20 rounded-xl border-[#E5D7CF] text-sm"/>
+                <h:commandButton value="View" action="#{shiftSalaryMB.loadPayroll}" styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] bg-white text-sm font-semibold cursor-pointer"/>
+                <h:commandButton value="Calculate / Refresh" action="#{shiftSalaryMB.calculateMonthlyPayroll}" styleClass="mm-btn-primary px-4 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                <h:commandButton value="Approve &amp; Lock" action="#{shiftSalaryMB.approvePayroll}" onclick="return confirm('Finalize and lock payroll for this month?');" styleClass="bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                <a href="#{request.contextPath}/admin/export-excel?type=salary&amp;year=#{shiftSalaryMB.selectedYear}&amp;month=#{shiftSalaryMB.selectedMonth}"
+                   class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export (.xls)</a>
+            </h:form>
+        </div>
+
+        <div class="mm-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <h:dataTable value="#{shiftSalaryMB.payrollList}" var="s" styleClass="w-full text-sm text-left"
+                             headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                             rowClasses="border-b border-[#F3DFD5]">
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Staff</div></f:facet>
+                        <div class="p-3">
+                            <div class="font-bold">#{s.user.displayName}</div>
+                            <div class="text-xs text-[#51443D]">#{s.user.position}</div>
+                        </div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Valid Hours</div></f:facet>
+                        <div class="p-3 font-semibold">#{s.totalHours} h</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Hourly Rate</div></f:facet>
+                        <div class="p-3">#{shiftSalaryMB.formatVnd(s.hourlyRate)}</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">OT Penalty</div></f:facet>
+                        <div class="p-3 text-red-700">#{s.overtimeCount}x (-#{shiftSalaryMB.formatVnd(s.deduction)})</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Bonus</div></f:facet>
+                        <div class="p-3 text-emerald-700">+#{shiftSalaryMB.formatVnd(s.bonus)}</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Net Salary</div></f:facet>
+                        <div class="p-3 font-extrabold text-[#421F06]">#{shiftSalaryMB.formatVnd(s.netAmount)}</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Status</div></f:facet>
+                        <div class="p-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold #{s.status == 'APPROVED' or s.status == 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                #{s.status}
+                            </span>
+                        </div>
+                    </h:column>
+                </h:dataTable>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

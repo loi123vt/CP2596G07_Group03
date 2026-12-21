@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE resources PUBLIC "-//GlassFish.org//DTD GlassFish Application Server 3.1 Resource Definitions//EN"
+        "http://glassfish.org/dtds/glassfish-resources_1_5.dtd">
+<resources>
+    <jdbc-connection-pool name="MocMartPool"
+                          datasource-classname="com.microsoft.sqlserver.jdbc.SQLServerDataSource"
+                          res-type="javax.sql.DataSource"
+                          connection-validation-method="auto-commit"
+                          is-connection-validation-required="true">
+        <property name="URL" value="jdbc:sqlserver://localhost:1433;databaseName=MocMartDB;encrypt=true;trustServerCertificate=true;"/>
+        <property name="User" value="sa"/>
+        <property name="Password" value="sa"/>
+    </jdbc-connection-pool>
+    <jdbc-resource enabled="true" pool-name="MocMartPool" jndi-name="jdbc/MocMartDB" object-type="user"/>
+</resources>

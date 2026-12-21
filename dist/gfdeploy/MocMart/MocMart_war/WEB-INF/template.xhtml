@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title><ui:insert name="title">MộcMart — Organic &amp; Natural Supermarket</ui:insert></title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800&amp;family=Noto+Serif:wght@600;700&amp;display=swap"/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"/>
+    <link rel="stylesheet" href="#{request.contextPath}/resources/css/mocmart.css"/>
+    <h:outputScript library="js" name="mocmart.js" target="body"/>
+</h:head>
+<h:body styleClass="mm-storefront-shell min-h-screen flex flex-col bg-[#FFF8F5] text-[#1F1B18]">
+    <header class="mm-storefront-header sticky top-0 z-40 bg-[#FFF8F5] border-b border-[#D6C3B9] no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <h:link outcome="/index.xhtml" styleClass="mm-brand flex items-center gap-2.5 text-[#1F1B18]">
+                <span class="material-symbols-outlined text-2xl text-[#421F06]" aria-hidden="true">storefront</span>
+                <span class="font-bold text-xl">MộcMart</span>
+            </h:link>
+
+            <nav aria-label="Primary navigation" class="mm-primary-nav hidden md:flex items-center gap-6 text-sm font-semibold text-[#51443D]">
+                <h:link outcome="/index.xhtml" styleClass="hover:text-[#421F06]">Home</h:link>
+                <h:link outcome="/shop.xhtml" styleClass="hover:text-[#421F06]">Store</h:link>
+                <h:link outcome="/news.xhtml" styleClass="hover:text-[#421F06]">News</h:link>
+                <h:link outcome="/about.xhtml" styleClass="hover:text-[#421F06]">About Us</h:link>
+            </nav>
+
+            <h:panelGroup id="cartCount" layout="block" styleClass="flex items-center gap-2.5">
+                <h:panelGroup rendered="#{authMB.loggedIn}">
+                    <h:link outcome="/secure/wishlist.xhtml" title="Wishlist" styleClass="mm-icon-link hidden sm:inline-flex">
+                        <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+                        <span class="sr-only">Wishlist</span>
+                    </h:link>
+                    <h:link outcome="/secure/cart.xhtml"
+                            styleClass="mm-header-cart inline-flex items-center gap-2 px-3 py-2 rounded bg-[#421F06] text-white text-sm font-semibold hover:bg-[#5C3419]">
+                        <span class="material-symbols-outlined text-lg" aria-hidden="true">shopping_bag</span>
+                        Cart                                                                         <span class="mm-count-badge">#{cartMB.totalItemCount}</span>
+                    </h:link>
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{!authMB.loggedIn}">
+                    <h:link outcome="/login.xhtml" styleClass="px-3.5 py-2 rounded border border-[#D6C3B9] bg-white text-sm font-semibold text-[#1F1B18] hover:border-[#83746C]">
+                        Sign In
+                    </h:link>
+                    <h:link outcome="/shop.xhtml" styleClass="px-3.5 py-2 rounded bg-[#421F06] text-white text-sm font-semibold hover:bg-[#5C3419]">
+                        <span class="material-symbols-outlined text-lg align-middle mr-1" aria-hidden="true">shopping_bag</span>Enter Store
+                    </h:link>
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{authMB.loggedIn}" layout="block" styleClass="flex items-center gap-2.5">
+                    <details class="mm-user-menu">
+                        <summary>
+                            <span>#{authMB.loggedUser.displayName}</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                        </summary>
+                        <div class="mm-user-menu-panel">
+                            <h:link outcome="/secure/orders.xhtml" rendered="#{authMB.customer}">Orders</h:link>
+                            <h:link outcome="/secure/profile.xhtml" rendered="#{authMB.customer}">Account</h:link>
+                            <h:link outcome="/admin/dashboard.xhtml" rendered="#{authMB.admin or authMB.staff}">Admin</h:link>
+                            <h:form>
+                                <h:commandLink value="Logout" action="#{authMB.logout}"/>
+                            </h:form>
+                        </div>
+                    </details>
+                </h:panelGroup>
+            </h:panelGroup>
+        </div>
+        <nav aria-label="Mobile navigation" class="mm-mobile-nav md:hidden flex items-center justify-center gap-5 px-4 py-2 border-t border-[#D6C3B9] text-xs font-semibold text-[#51443D]">
+            <h:link outcome="/index.xhtml">Home</h:link>
+            <h:link outcome="/shop.xhtml">Store</h:link>
+            <h:link outcome="/news.xhtml">News</h:link>
+            <h:link outcome="/about.xhtml">About</h:link>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="mm-storefront-main flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <h:messages id="globalMessages" globalOnly="false" showSummary="true" showDetail="false"
+                    styleClass="mm-msg-list mb-4"
+                    infoClass="mm-message-success" warnClass="mm-message-warning"
+                    errorClass="mm-message-error" fatalClass="mm-message-error"/>
+        <ui:insert name="content"/>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mm-storefront-footer mt-12 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-4 gap-8 text-sm">
+            <div>
+                <div class="font-extrabold text-xl text-[#1F1B18] mb-2">MộcMart</div>
+                <p class="text-xs text-[#51443D] leading-relaxed">
+                    Trusted natural groceries, organic teas, wellness essentials, and eco-friendly home goods in Can Tho.
+                </p>
+            </div>
+            <div>
+                <div class="font-bold text-[#1F1B18] mb-2">Store Address</div>
+                <p class="text-xs leading-relaxed">No. 1 Ly Tu Trong, Ninh Kieu District, Can Tho City, Vietnam</p>
+                <p class="text-xs mt-1">Phone: 0292 388 9999</p>
+                <p class="text-xs">Email: support@mocmart.vn</p>
+            </div>
+            <div>
+                <div class="font-bold text-[#1F1B18] mb-2">Quick Links</div>
+                <ul class="space-y-1 text-xs">
+                    <li><h:link outcome="/shop.xhtml" styleClass="hover:underline">Browse Shop</h:link></li>
+                    <li><h:link outcome="/news.xhtml" styleClass="hover:underline">Product News</h:link></li>
+                    <li><h:link outcome="/about.xhtml" styleClass="hover:underline">About MộcMart</h:link></li>
+                </ul>
+            </div>
+            <div>
+                <div class="font-bold text-[#1F1B18] mb-2">Opening Hours</div>
+                <p class="text-xs">Morning Shift: 08:00 – 14:00</p>
+                <p class="text-xs">Evening Shift: 14:00 – 22:00</p>
+                <p class="text-xs mt-2 text-[#51443D]">© 2026 MộcMart Supermarket.</p>
+            </div>
+        </div>
+    </footer>
+</h:body>
+</html>

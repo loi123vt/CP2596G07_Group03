@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">System Error — MộcMart</ui:define>
+    <ui:define name="content">
+        <div class="max-w-lg mx-auto mm-card p-8 text-center space-y-4">
+            <h1 class="text-2xl font-bold text-[#BA1A1A]">Something went wrong (500)</h1>
+            <p class="text-sm text-[#51443D]">An unexpected server error occurred. Please try again or return to the homepage.</p>
+            <h:link outcome="/index.xhtml" styleClass="inline-block px-5 py-2.5 rounded-xl mm-btn-primary text-sm font-semibold">Back to Home</h:link>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

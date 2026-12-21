@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">Product News — MộcMart</ui:define>
+    <ui:define name="content">
+        <div class="space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <h1 class="text-2xl font-extrabold text-[#421F06]">MộcMart Journal &amp; Product News</h1>
+                <h:form styleClass="flex gap-2">
+                    <h:inputText value="#{storeMB.newsKeyword}" styleClass="rounded-xl border-[#E5D7CF] text-sm"/>
+                    <h:commandButton value="Search" action="#{storeMB.searchNews}" styleClass="px-4 py-2 rounded-xl mm-btn-primary text-xs font-bold cursor-pointer"/>
+                </h:form>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <ui:repeat value="#{storeMB.newsList}" var="n">
+                    <a href="#{request.contextPath}/newsDetail.xhtml?newsId=#{n.newsId}" class="mm-card overflow-hidden hover:shadow-md transition flex flex-col">
+                        <div class="h-44 bg-[#F7ECE7]">
+                            <img src="#{n.thumbnailUrl != null and !n.thumbnailUrl.isEmpty() ? request.contextPath.concat(n.thumbnailUrl) : 'https://placehold.co/500x300/F7ECE7/421F06?text=MocMart+News'}"
+                                 alt="#{n.title}" class="w-full h-full object-cover"/>
+                        </div>
+                        <div class="p-5 flex-1 flex flex-col justify-between space-y-2">
+                            <div>
+                                <div class="text-xs text-[#76593B]">Views: #{n.viewCount}</div>
+                                <h2 class="font-bold text-base text-[#421F06] mt-1">#{n.title}</h2>
+                                <p class="text-xs text-[#51443D] mt-1 line-clamp-3">#{n.summary}</p>
+                            </div>
+                            <span class="text-xs font-bold text-[#002D30]">Read Article →</span>
+                        </div>
+                    </a>
+                </ui:repeat>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

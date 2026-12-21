@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Banners — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="mb-6">
+            <h1 class="text-2xl font-extrabold text-[#421F06]">Homepage Promotional Banners</h1>
+            <p class="text-sm text-[#51443D]">Manage hero slider banners, display order, and active campaign dates.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="mm-card p-5 h-fit">
+                <h2 class="text-base font-bold text-[#421F06] mb-3">#{empty bannerNewsMB.formBanner.bannerId ? 'Create Banner' : 'Edit Banner'}</h2>
+                <h:form enctype="multipart/form-data" styleClass="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Title *</label>
+                        <h:inputText value="#{bannerNewsMB.formBanner.title}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Upload Image</label>
+                        <h:inputFile value="#{bannerNewsMB.bannerImagePart}" styleClass="w-full text-xs"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Or Image URL</label>
+                        <h:inputText value="#{bannerNewsMB.formBanner.imageUrl}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="https://..."/>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Link URL</label>
+                            <h:inputText value="#{bannerNewsMB.formBanner.linkUrl}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="/shop.xhtml"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Display Order</label>
+                            <h:inputText value="#{bannerNewsMB.formBanner.displayOrder}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Start Date</label>
+                            <h:inputText value="#{bannerNewsMB.formBanner.startDate}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="yyyy-MM-dd">
+                                <f:convertDateTime pattern="yyyy-MM-dd"/>
+                            </h:inputText>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">End Date</label>
+                            <h:inputText value="#{bannerNewsMB.formBanner.endDate}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="yyyy-MM-dd">
+                                <f:convertDateTime pattern="yyyy-MM-dd"/>
+                            </h:inputText>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <h:selectBooleanCheckbox id="bnActive" value="#{bannerNewsMB.formBanner.active}"/>
+                        <label for="bnActive" class="text-xs font-semibold">Active</label>
+                    </div>
+                    <div class="flex gap-2">
+                        <h:commandButton value="Save Banner" action="#{bannerNewsMB.saveBanner}" styleClass="mm-btn-primary px-5 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                        <h:commandButton value="Reset" action="#{bannerNewsMB.resetBanner}" immediate="true" styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] text-sm cursor-pointer"/>
+                    </div>
+                </h:form>
+            </div>
+
+            <div class="lg:col-span-2 mm-card overflow-hidden">
+                <h:form>
+                    <div class="overflow-x-auto">
+                        <h:dataTable value="#{bannerNewsMB.banners}" var="b" styleClass="w-full text-sm text-left"
+                                     headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                     rowClasses="border-b border-[#F3DFD5]">
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Banner</div></f:facet>
+                                <div class="p-3 flex items-center gap-3">
+                                    <img src="#{empty b.imageUrl ? 'https://placehold.co/120x50/FDF1ED/421F06?text=Banner' : (b.imageUrl.startsWith('http') ? b.imageUrl : request.contextPath.concat(b.imageUrl))}"
+                                         alt="#{b.title}" class="w-24 h-12 rounded-lg object-cover border border-[#E5D7CF]"/>
+                                    <div>
+                                        <div class="font-bold">#{b.title}</div>
+                                        <div class="text-xs text-[#51443D]">Order ##{b.displayOrder} · #{b.linkUrl}</div>
+                                    </div>
+                                </div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Status</div></f:facet>
+                                <div class="p-3">
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold #{b.currentlyVisible ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'}">
+                                        #{b.currentlyVisible ? 'Live' : 'Inactive'}
+                                    </span>
+                                </div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Actions</div></f:facet>
+                                <div class="p-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+                                    <h:commandLink value="Edit" action="#{bannerNewsMB.editBanner(b)}" styleClass="px-2 py-1 rounded bg-[#FED6B0] text-[#421F06]"/>
+                                    <h:commandLink value="#{b.active ? 'Hide' : 'Show'}" action="#{bannerNewsMB.toggleBanner(b)}" styleClass="px-2 py-1 rounded bg-[#FDF1ED] text-[#51443D]"/>
+                                    <h:commandLink value="Delete" action="#{bannerNewsMB.deleteBanner(b)}" onclick="return confirm('Delete this banner?');" styleClass="px-2 py-1 rounded bg-red-50 text-red-700"/>
+                                </div>
+                            </h:column>
+                        </h:dataTable>
+                    </div>
+                </h:form>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

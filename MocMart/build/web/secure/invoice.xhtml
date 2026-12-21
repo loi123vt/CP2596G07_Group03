@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>E-Invoice — MộcMart</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800&amp;family=Noto+Serif:wght@600;700&amp;display=swap"/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"/>
+    <link rel="stylesheet" href="#{request.contextPath}/resources/css/mocmart.css"/>
+</h:head>
+<h:body styleClass="mm-invoice">
+    <ui:param name="inv" value="#{cartMB.findOrderForInvoice()}"/>
+    <h:panelGroup rendered="#{inv != null}" layout="block">
+        <main class="mm-invoice-page">
+            <header class="mm-invoice-header">
+                <div class="mm-invoice-brand">
+                    <div class="mm-invoice-logo">
+                        <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+                        <span>MộcMart</span>
+                    </div>
+                    <p>Nationwide Online Supermarket System</p>
+                    <p>128 Nguyen Hue, District 1, HCMC · Hotline: 1900 6868</p>
+                    <p>support@mocmart.vn</p>
+                </div>
+                <div class="mm-invoice-meta">
+                    <span class="mm-invoice-eyebrow">Sales Invoice</span>
+                    <h1>#{inv.orderCode}</h1>
+                    <div class="mm-invoice-issued">
+                        <span>Issued:
+                            <h:outputText value="#{inv.billDate}">
+                                <f:convertDateTime pattern="dd/MM/yyyy" timeZone="Asia/Ho_Chi_Minh"/>
+                            </h:outputText>
+                        </span>
+                        <span class="mm-invoice-status">#{inv.status}</span>
+                    </div>
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=104x104&amp;data=#{inv.orderCode}"
+                         alt="Invoice QR code" class="mm-invoice-qr"/>
+                    <button type="button" onclick="window.print()" class="mm-invoice-print no-print">Print / Save PDF</button>
+                </div>
+            </header>
+
+            <section class="mm-invoice-parties">
+                <div>
+                    <h2>Customer Information</h2>
+                    <strong>#{inv.user.displayName}</strong>
+                    <p>Customer ID: #{inv.user.customerCode} · Tel: #{inv.receiverPhone}</p>
+                    <p>#{inv.shippingAddress}</p>
+                </div>
+                <div>
+                    <h2>Delivery &amp; Payment</h2>
+                    <p>Shipping: <strong>#{inv.shippingMethod}</strong></p>
+                    <p>Payment: <strong>#{inv.paymentMethod}</strong> (#{inv.paymentStatus})</p>
+                    <p>Reference: <strong>#{inv.orderCode}</strong></p>
+                </div>
+            </section>
+
+            <div class="mm-invoice-table-wrap">
+                <table class="mm-invoice-table">
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Product</th>
+                            <th>Variant &amp; Offer</th>
+                            <th>Qty</th>
+                            <th class="text-right">Unit Price</th>
+                            <th class="text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <ui:repeat value="#{cartMB.getOrderDetails(inv.orderId)}" var="d" varStatus="row">
+                            <tr>
+                                <td class="mm-invoice-row-number">
+                                    <h:outputText value="#{row.index + 1}">
+                                        <f:convertNumber pattern="00"/>
+                                    </h:outputText>
+                                </td>
+                                <td>
+                                    <strong>#{d.product.productName}</strong>
+                                    <span class="mm-invoice-product-brand">#{d.product.brand.brandName}</span>
+                                </td>
+                                <td>
+                                    <span>#{d.product.unit}</span>
+                                    <span class="mm-invoice-offer">#{d.freeQty gt 0 ? 'Buy 1 Get 1' : 'Standard'}</span>
+                                </td>
+                                <td class="mm-invoice-quantity">#{d.quantity}<h:panelGroup rendered="#{d.freeQty gt 0}"><span>(+#{d.freeQty})</span></h:panelGroup></td>
+                                <td class="text-right">#{cartMB.formatVnd(d.unitPrice)}</td>
+                                <td class="text-right font-bold">#{cartMB.formatVnd(d.lineTotal)}</td>
+                            </tr>
+                        </ui:repeat>
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="mm-invoice-bottom">
+                <p class="mm-invoice-note">
+                    <strong>Electronic Invoice Note</strong>
+                    This invoice is automatically generated by MộcMart upon order confirmation. Please keep your invoice number for delivery verification or support requests.
+                </p>
+                <div class="mm-invoice-totals">
+                    <div><span>Subtotal</span><strong>#{cartMB.formatVnd(cartMB.getOrderSubtotal(inv.orderId))}</strong></div>
+                    <div><span>Voucher Discount</span><strong>-#{cartMB.formatVnd(inv.voucherDiscount)}</strong></div>
+                    <div><span>Shipping Fee (#{inv.shippingMethod})</span><strong>#{cartMB.formatVnd(inv.shippingFee)}</strong></div>
+                    <div class="mm-invoice-grand-total"><span>Total Payment</span><strong>#{cartMB.formatVnd(inv.amount)}</strong></div>
+                </div>
+            </footer>
+        </main>
+    </h:panelGroup>
+</h:body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets" xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">#{storeMB.detailProduct != null ? storeMB.detailProduct.productName : 'Product Detail'} — MộcMart</ui:define>
+    <ui:define name="content">
+        <h:panelGroup rendered="#{storeMB.detailProduct != null}">
+            <section class="mm-product-detail-page space-y-6">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs font-medium text-[#51443D]">
+                <h:link outcome="/index.xhtml" styleClass="hover:text-[#421F06]">Home</h:link>
+                <span aria-hidden="true">/</span>
+                <h:link outcome="/shop.xhtml" styleClass="hover:text-[#421F06]">Store</h:link>
+                <span aria-hidden="true">/</span>
+                <span>#{storeMB.detailProduct.category.categoryName}</span>
+                <span aria-hidden="true">/</span>
+                <span class="text-[#1F1B18]">#{storeMB.detailProduct.productName}</span>
+            </nav>
+            <div class="mm-product-detail-card grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+                <div class="lg:col-span-6 p-4 md:p-5">
+                    <div class="mm-product-detail-image mm-product-image aspect-square overflow-hidden">
+                    <img src="#{storeMB.detailProduct.imageUrl != null and !storeMB.detailProduct.imageUrl.isEmpty() ? request.contextPath.concat(storeMB.detailProduct.imageUrl) : 'https://placehold.co/600x500/FDF1ED/421F06?text=MocMart'}"
+                         alt="#{storeMB.detailProduct.productName}" class="w-full h-full object-cover"/>
+                    </div>
+                </div>
+                <div class="lg:col-span-6 mm-product-detail-info p-5 md:p-7">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h:panelGroup rendered="#{storeMB.detailProduct.activePromoType == 'DISCOUNT'}">
+                            <span class="mm-detail-badge">#{storeMB.detailProduct.discountPercent}% Off</span>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{storeMB.detailProduct.activePromoType == 'BUY1GET1'}">
+                            <span class="mm-detail-badge">Buy 1 Get 1</span>
+                        </h:panelGroup>
+                        <span class="mm-detail-stock-badge">
+                            #{storeMB.detailProduct.outOfStock ? 'Out of Stock' : (storeMB.detailProduct.lowStock ? 'Low Stock' : 'In Stock')}
+                        </span>
+                    </div>
+                    <div class="mm-detail-brand">
+                        #{storeMB.detailProduct.brand.brandName} · #{storeMB.detailProduct.category.categoryName}
+                    </div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-[#1F1B18]">#{storeMB.detailProduct.productName}</h1>
+                    <div class="text-sm text-[#51443D]">
+                        <a href="#reviews" class="mm-detail-rating">★ #{storeMB.getAvgRating(storeMB.detailProduct.productId)} <span>· #{storeMB.getReviewCount(storeMB.detailProduct.productId)} reviews</span></a>
+                    </div>
+                    <div class="mm-product-price-block mm-detail-price p-5 border flex items-baseline gap-3 flex-wrap">
+                        <span class="text-3xl font-extrabold text-[#1F1B18]">#{storeMB.formatVnd(storeMB.detailProduct.salePrice)}</span>
+                        <h:panelGroup rendered="#{storeMB.detailProduct.activePromoType == 'DISCOUNT'}">
+                            <span class="text-base line-through text-[#51443D]">#{storeMB.formatVnd(storeMB.detailProduct.unitCost)}</span>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{storeMB.detailProduct.activePromoType == 'BUY1GET1'}">
+                            <span class="mm-detail-badge">Buy 1 Get 1 Free</span>
+                        </h:panelGroup>
+                    </div>
+                    <h:panelGroup rendered="#{storeMB.detailProduct.activePromoType != null}">
+                        <div class="mm-detail-promo-note">
+                            Note: This product has a direct promotion and cannot be stacked with checkout Vouchers.
+                        </div>
+                    </h:panelGroup>
+                    <div class="mm-detail-facts grid grid-cols-2 gap-4 py-4 border-y border-[#D6C3B9] text-sm">
+                        <div><div class="text-xs text-[#51443D] mb-1">Packaging</div><strong>#{storeMB.detailProduct.unit}</strong></div>
+                        <div><div class="text-xs text-[#51443D] mb-1">Current Stock</div>
+                            <strong class="#{storeMB.detailProduct.outOfStock ? 'text-[#BA1A1A]' : 'text-[#1F1B18]'}">#{storeMB.detailProduct.quantity} in stock</strong>
+                        </div>
+                    </div>
+                    <div class="mm-detail-description pt-2">
+                        <h2 class="font-bold text-lg mb-2">Product Description</h2>
+                        <p class="text-sm text-[#51443D] whitespace-pre-line leading-relaxed">#{storeMB.detailProduct.description}</p>
+                    </div>
+                    <h:form styleClass="mm-detail-actions flex flex-wrap items-center gap-3 pt-2">
+                        <h:inputText value="#{storeMB.detailQty}" a:type="number" a:min="1" a:step="1"
+                                     styleClass="mm-detail-quantity w-20 rounded border-[#D6C3B9] text-center font-bold"/>
+                        <h:commandButton value="Add to Cart" disabled="#{storeMB.detailProduct.outOfStock}"
+                                         action="#{cartMB.addToCart(storeMB.detailProduct.productId, storeMB.detailQty)}"
+                                         styleClass="mm-detail-add px-6 py-3 rounded mm-btn-primary text-sm font-bold cursor-pointer">
+                            <f:ajax execute="@form" render=":globalMessages :cartCount"/>
+                        </h:commandButton>
+                        <h:commandButton value="Compare" action="#{compareMB.addToCompare(storeMB.detailProduct.productId)}"
+                                         styleClass="mm-detail-secondary px-4 py-3 rounded border border-[#D6C3B9] text-sm font-semibold cursor-pointer"/>
+                        <h:commandButton value="#{storeMB.isWishlisted(storeMB.detailProduct.productId) ? '♥ Saved' : '♡ Wishlist'}"
+                                         action="#{storeMB.toggleWishlist(storeMB.detailProduct.productId)}"
+                                         styleClass="mm-detail-secondary px-4 py-3 rounded border border-[#D6C3B9] text-sm font-semibold cursor-pointer"/>
+                    </h:form>
+                </div>
+            </div>
+
+            <section id="reviews" class="mm-product-review-section grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <h:panelGroup id="reviewContent" layout="block" styleClass="contents">
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="mm-card mm-review-summary p-6">
+                            <div class="flex items-center justify-between gap-3">
+                                <h2 class="text-lg font-semibold">Product Reviews</h2>
+                                <span class="mm-detail-badge">Synced with Compare</span>
+                            </div>
+                            <div class="flex items-end gap-3 mt-4">
+                                <strong class="mm-review-score">#{storeMB.getAvgRating(storeMB.detailProduct.productId)}</strong>
+                                <div>
+                                    <div class="text-[#421F06]" aria-label="Average product rating">★★★★★</div>
+                                    <span class="text-xs text-[#51443D]">Average from #{storeMB.getReviewCount(storeMB.detailProduct.productId)} reviews</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mm-card p-6 space-y-3">
+                            <h2 class="text-lg font-semibold">Write Your Review</h2>
+                            <p class="text-xs text-[#51443D]">Available for customers with delivered orders — one review per product for each eligible order.</p>
+                            <h:panelGroup rendered="#{authMB.customer and not empty cartMB.getReviewableOrders(storeMB.detailProduct.productId)}">
+                                <h:form styleClass="mm-review-form space-y-3">
+                                    <label class="block text-xs font-semibold">Order
+                                        <h:selectOneMenu value="#{cartMB.reviewOrderId}" styleClass="w-full mt-1 rounded border-[#D6C3B9] text-sm">
+                                            <f:selectItem itemLabel="Select a delivered order" itemValue="#{null}" noSelectionOption="true"/>
+                                            <f:selectItems value="#{cartMB.getReviewableOrders(storeMB.detailProduct.productId)}"
+                                                           var="reviewOrder" itemValue="#{reviewOrder.orderId}"
+                                                           itemLabel="#{reviewOrder.orderCode}"/>
+                                        </h:selectOneMenu>
+                                    </label>
+                                    <label class="block text-xs font-semibold">Star Rating
+                                        <h:selectOneMenu value="#{cartMB.reviewRating}" styleClass="w-full mt-1 rounded border-[#D6C3B9] text-sm">
+                                            <f:selectItem itemValue="5" itemLabel="★★★★★ 5"/>
+                                            <f:selectItem itemValue="4" itemLabel="★★★★ 4"/>
+                                            <f:selectItem itemValue="3" itemLabel="★★★ 3"/>
+                                            <f:selectItem itemValue="2" itemLabel="★★ 2"/>
+                                            <f:selectItem itemValue="1" itemLabel="★ 1"/>
+                                        </h:selectOneMenu>
+                                    </label>
+                                    <label class="block text-xs font-semibold">Comment
+                                        <h:inputTextarea value="#{cartMB.reviewComment}" rows="3" maxlength="500"
+                                                         a:placeholder="Share your thoughts on quality and packaging..."
+                                                         styleClass="w-full mt-1 rounded border-[#D6C3B9] text-xs"/>
+                                    </label>
+                                    <h:commandButton value="Submit Review" action="#{cartMB.submitReview}"
+                                                     styleClass="w-full py-2.5 rounded mm-btn-primary text-xs font-bold cursor-pointer">
+                                        <f:setPropertyActionListener target="#{cartMB.reviewProductId}" value="#{storeMB.detailProduct.productId}"/>
+                                        <f:ajax execute="@form" render=":globalMessages :reviewContent"/>
+                                    </h:commandButton>
+                                </h:form>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{authMB.customer and empty cartMB.getReviewableOrders(storeMB.detailProduct.productId)}">
+                                <p class="text-xs text-[#51443D]">Your delivered orders for this product will appear here.</p>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{not authMB.loggedIn}">
+                                <p class="text-xs text-[#51443D]"><h:link outcome="/login.xhtml" styleClass="text-[#421F06] font-semibold">Sign in</h:link> to write a verified review.</p>
+                            </h:panelGroup>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7">
+                        <h2 class="text-lg font-semibold mb-4">Customer Reviews</h2>
+                        <h:panelGroup rendered="#{not empty storeMB.productReviews}">
+                            <div class="space-y-3">
+                                <ui:repeat value="#{storeMB.productReviews}" var="rv">
+                                    <article class="mm-card mm-review-card p-4">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                            <span class="font-semibold text-[#1F1B18]">#{rv.user.displayName}
+                                                <span class="mm-detail-badge ml-1">Verified Purchase</span>
+                                            </span>
+                                            <span class="text-[#51443D] font-semibold">★ #{rv.rating} ·
+                                                <h:outputText value="#{rv.createdAt}">
+                                                    <f:convertDateTime pattern="dd/MM/yyyy"/>
+                                                </h:outputText>
+                                            </span>
+                                        </div>
+                                        <p class="text-sm mt-2 text-[#51443D]">#{rv.comment}</p>
+                                        <h:panelGroup rendered="#{rv.replyContent != null and not empty rv.replyContent}">
+                                            <div class="mt-3 p-3 rounded bg-[#FDF1ED] text-xs">
+                                                <strong class="text-[#421F06]">MộcMart Reply:</strong> #{rv.replyContent}
+                                            </div>
+                                        </h:panelGroup>
+                                    </article>
+                                </ui:repeat>
+                            </div>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{empty storeMB.productReviews}">
+                            <div class="mm-card p-6 text-sm text-[#51443D]">No reviews yet. Be the first to share your experience.</div>
+                        </h:panelGroup>
+                    </div>
+                </h:panelGroup>
+            </section>
+
+            <h:panelGroup rendered="#{not empty storeMB.relatedProducts}" layout="block" styleClass="mm-related-products">
+                <div class="flex items-end justify-between gap-4 mb-4">
+                    <div>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-[#51443D]">Picked by category &amp; brand</span>
+                        <h2 class="text-xl font-semibold text-[#1F1B18]">Related Products</h2>
+                        <p class="text-xs text-[#51443D]">Recommended from #{storeMB.detailProduct.category.categoryName} and #{storeMB.detailProduct.brand.brandName}.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <ui:repeat value="#{storeMB.relatedProducts}" var="related">
+                        <article class="mm-card mm-related-product-card p-3">
+                            <h:link outcome="/productDetail.xhtml" styleClass="block">
+                                <f:param name="id" value="#{related.productId}"/>
+                                <div class="mm-related-image overflow-hidden rounded bg-[#FDF1ED]">
+                                    <img src="#{related.imageUrl != null and not empty related.imageUrl ? request.contextPath.concat(related.imageUrl) : 'https://placehold.co/360x280/FDF1ED/421F06?text=MocMart'}"
+                                         alt="#{related.productName}" class="w-full h-full object-cover"/>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 mt-3">
+                                    <span class="mm-detail-badge">Same Category</span>
+                                    <span class="text-xs font-semibold text-[#51443D]">★ #{storeMB.getAvgRating(related.productId)}</span>
+                                </div>
+                                <div class="text-xs font-semibold text-[#421F06] mt-2">#{related.brand.brandName} · #{related.category.categoryName}</div>
+                                <h3 class="font-semibold text-sm text-[#1F1B18] mt-1">#{related.productName}</h3>
+                                <p class="text-xs text-[#51443D] mt-1 line-clamp-2">#{related.description}</p>
+                            </h:link>
+                            <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-[#D6C3B9]">
+                                <span class="text-xs font-semibold text-[#1F1B18]">#{storeMB.formatVnd(related.salePrice)}</span>
+                                <h:form>
+                                    <h:commandButton value="Add" disabled="#{related.outOfStock}"
+                                                     action="#{cartMB.addToCart(related.productId, 1)}"
+                                                     styleClass="px-3 py-1.5 rounded mm-btn-primary text-xs font-bold cursor-pointer">
+                                        <f:ajax execute="@this" render=":globalMessages :cartCount"/>
+                                    </h:commandButton>
+                                </h:form>
+                            </div>
+                        </article>
+                    </ui:repeat>
+                </div>
+            </h:panelGroup>
+            </section>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>
+</html>

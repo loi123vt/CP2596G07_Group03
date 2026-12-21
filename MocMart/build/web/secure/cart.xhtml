@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">Shopping Cart — MộcMart</ui:define>
+    <ui:define name="content">
+        <div class="mm-cart-page space-y-6">
+            <header class="pb-4 border-b border-[#D6C3B9]">
+                <div class="text-xs font-semibold uppercase tracking-wider text-[#421F06]">MộcMart Store</div>
+                <h1 class="text-2xl md:text-3xl font-bold text-[#1F1B18] mt-1">Your Shopping Cart</h1>
+            </header>
+            <h:panelGroup id="cartContents" layout="block">
+                <h:panelGroup rendered="#{empty cartMB.items}">
+                    <div class="mm-card p-10 text-center space-y-3">
+                        <span class="material-symbols-outlined text-5xl text-[#76593B]" aria-hidden="true">shopping_bag</span>
+                        <p class="text-sm text-[#51443D]">Your cart is currently empty.</p>
+                        <h:link outcome="/shop.xhtml" styleClass="inline-block px-5 py-2.5 rounded-xl mm-btn-primary text-xs font-bold">Start Shopping</h:link>
+                    </div>
+                </h:panelGroup>
+                <h:panelGroup rendered="#{!empty cartMB.items}">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <div class="lg:col-span-8 mm-card divide-y divide-[#D6C3B9]">
+                            <ui:repeat value="#{cartMB.items}" var="it">
+                                <div class="mm-cart-item p-4 md:p-5 flex flex-wrap items-center justify-between gap-4">
+                                <div class="flex items-center gap-4 min-w-0">
+                                    <img src="#{it.product.imageUrl != null and !it.product.imageUrl.isEmpty() ? request.contextPath.concat(it.product.imageUrl) : 'https://placehold.co/120x120/F7ECE7/421F06?text=MocMart'}"
+                                         alt="#{it.product.productName}" class="w-20 h-20 object-cover rounded bg-[#F7ECE7]"/>
+                                    <div class="min-w-0">
+                                    <a href="#{request.contextPath}/productDetail.xhtml?id=#{it.product.productId}" class="font-semibold text-sm text-[#1F1B18] hover:text-[#421F06]">#{it.product.productName}</a>
+                                    <div class="text-xs text-[#76593B] mt-1">
+                                        Unit Price: #{cartMB.formatVnd(it.effectiveUnitPrice)}
+                                        <h:panelGroup rendered="#{it.product.activePromoType == 'DISCOUNT'}">
+                                            <span class="ml-1 line-through text-slate-400">#{cartMB.formatVnd(it.product.unitCost)}</span>
+                                            <span class="ml-1 rounded bg-[#F7ECE7] px-1.5 py-0.5 font-bold text-[#421F06]">-#{it.product.discountPercent}%</span>
+                                        </h:panelGroup>
+                                    </div>
+                                    <h:panelGroup rendered="#{it.freeQuantity gt 0}">
+                                        <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                                            + #{it.freeQuantity} FREE (Buy 1 Get 1)
+                                        </span>
+                                    </h:panelGroup>
+                                    </div>
+                                </div>
+                                <h:form styleClass="flex items-center gap-2 ml-auto">
+                                    <h:commandButton value="-" action="#{cartMB.updateQty(it.product.productId, -1)}" styleClass="w-8 h-8 rounded border border-[#D6C3B9] font-bold cursor-pointer">
+                                        <f:ajax execute="@this" render=":cartContents :cartCount :globalMessages"/>
+                                    </h:commandButton>
+                                    <span class="w-8 text-center font-bold text-sm">#{it.displayQuantity}</span>
+                                    <h:commandButton value="+" action="#{cartMB.updateQty(it.product.productId, 1)}" styleClass="w-8 h-8 rounded border border-[#D6C3B9] font-bold cursor-pointer">
+                                        <f:ajax execute="@this" render=":cartContents :cartCount :globalMessages"/>
+                                    </h:commandButton>
+                                    <span class="w-24 text-right font-extrabold text-sm">#{cartMB.formatVnd(it.lineTotal)}</span>
+                                    <h:commandButton value="✕" action="#{cartMB.removeItem(it.product.productId)}" styleClass="text-xs text-[#BA1A1A] font-bold ml-2 cursor-pointer">
+                                        <f:ajax execute="@this" render=":cartContents :cartCount :globalMessages"/>
+                                    </h:commandButton>
+                                </h:form>
+                                </div>
+                            </ui:repeat>
+                        </div>
+                        <div class="lg:col-span-4 mm-card p-6 space-y-4 h-fit">
+                            <h2 class="font-bold text-base text-[#421F06]">Order Summary</h2>
+                            <div class="flex justify-between text-sm"><span>Merchandise Subtotal</span><strong>#{cartMB.formatVnd(cartMB.subtotal)}</strong></div>
+                            <h:form>
+                                <h:commandButton value="Proceed to Checkout →" action="#{cartMB.goToCheckout}"
+                                                 styleClass="w-full py-3 rounded-xl mm-btn-primary text-sm font-bold cursor-pointer"/>
+                            </h:form>
+                        </div>
+                    </div>
+                </h:panelGroup>
+            </h:panelGroup>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

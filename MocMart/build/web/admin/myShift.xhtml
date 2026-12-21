@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">My Shifts — MộcMart Staff</ui:define>
+    <ui:define name="content">
+        <div class="mb-6">
+            <h1 class="text-2xl font-extrabold text-[#421F06]">My Assigned Work Shifts</h1>
+            <p class="text-sm text-[#51443D]">Your scheduled shifts assigned by MộcMart Administration.</p>
+        </div>
+
+        <div class="mm-card overflow-hidden">
+            <h:panelGroup rendered="#{empty shiftSalaryMB.myShifts}">
+                <div class="p-6 text-sm text-[#51443D]">No work shifts assigned yet.</div>
+            </h:panelGroup>
+            <div class="overflow-x-auto">
+                <h:dataTable value="#{shiftSalaryMB.myShifts}" var="reg" rendered="#{not empty shiftSalaryMB.myShifts}"
+                             styleClass="w-full text-sm text-left"
+                             headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                             rowClasses="border-b border-[#F3DFD5]">
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Work Date</div></f:facet>
+                        <div class="p-3 font-bold"><h:outputText value="#{reg.workDate}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText></div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Shift Name</div></f:facet>
+                        <div class="p-3 font-semibold text-[#421F06]">#{reg.shift.shiftName}</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Hours</div></f:facet>
+                        <div class="p-3">#{reg.shift.startTime} &#8211; #{reg.shift.endTime} (#{reg.shift.durationHours}h)</div>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Status</div></f:facet>
+                        <div class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">#{reg.status}</span></div>
+                    </h:column>
+                </h:dataTable>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

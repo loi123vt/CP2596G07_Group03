@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Products — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <h:panelGroup id="productSummary" layout="block">
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Product Catalog &amp; Inventory</h1>
+                <p class="text-sm text-[#51443D]">
+                    Total: <strong>#{productAdminMB.products.size()}</strong> |
+                    Low Stock: <strong class="text-amber-700">#{productAdminMB.lowStockCount}</strong> |
+                    Out of Stock: <strong class="text-red-700">#{productAdminMB.outOfStockCount}</strong>
+                </p>
+            </h:panelGroup>
+            <div class="flex items-center gap-2">
+                <a href="#{request.contextPath}/admin/export-excel?type=products" class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export Excel</a>
+                <h:link outcome="/admin/productForm.xhtml" value="+ Add Product (AI Auto-Fill)" styleClass="mm-btn-primary px-4 py-2 rounded-xl text-sm font-semibold"/>
+            </div>
+        </div>
+
+        <div class="mm-card p-4 mb-5">
+            <h:form id="productSearchForm" styleClass="grid grid-cols-1 md:grid-cols-5 gap-3">
+                <h:inputText value="#{productAdminMB.keyword}" styleClass="rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Search product name..."/>
+                <h:selectOneMenu value="#{productAdminMB.filterCategoryId}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                    <f:selectItem itemValue="#{null}" itemLabel="All Categories"/>
+                    <f:selectItems value="#{productAdminMB.categories}" var="c" itemValue="#{c.categoryId}" itemLabel="#{c.categoryName}"/>
+                </h:selectOneMenu>
+                <h:selectOneMenu value="#{productAdminMB.filterBrandId}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                    <f:selectItem itemValue="#{null}" itemLabel="All Brands"/>
+                    <f:selectItems value="#{productAdminMB.brands}" var="b" itemValue="#{b.brandId}" itemLabel="#{b.brandName}"/>
+                </h:selectOneMenu>
+                <h:selectOneMenu value="#{productAdminMB.stockFilter}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                    <f:selectItem itemValue="" itemLabel="All Stock Levels"/>
+                    <f:selectItem itemValue="LOW" itemLabel="Low Stock (1-10)"/>
+                    <f:selectItem itemValue="OUT" itemLabel="Out of Stock (0)"/>
+                </h:selectOneMenu>
+                <h:commandButton value="Search" action="#{productAdminMB.search}" styleClass="mm-btn-primary rounded-xl text-sm font-semibold py-2 cursor-pointer">
+                    <f:ajax execute="@form" render=":productTablePanel :productSummary :adminMessages"/>
+                </h:commandButton>
+            </h:form>
+        </div>
+
+        <h:panelGroup id="productTablePanel" layout="block" styleClass="mm-card overflow-hidden">
+            <h:form id="productRowsForm">
+                <div class="overflow-x-auto">
+                    <h:dataTable value="#{productAdminMB.pagedProducts}" var="p" styleClass="w-full text-sm text-left"
+                                 headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                 rowClasses="border-b border-[#F3DFD5] hover:bg-[#FFF8F5]">
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Product</div></f:facet>
+                            <div class="p-3 flex items-center gap-3">
+                                <img src="#{empty p.imageUrl ? 'https://placehold.co/64x64/FDF1ED/421F06?text=MM' : (p.imageUrl.startsWith('http') ? p.imageUrl : request.contextPath.concat(p.imageUrl))}"
+                                     alt="#{p.productName}" class="w-12 h-12 rounded-lg object-cover border border-[#E5D7CF]"/>
+                                <div>
+                                    <div class="font-bold text-[#1F1B18]">#{p.productName}</div>
+                                    <div class="text-xs text-[#51443D]">#{p.category.categoryName} · #{p.brand.brandName}</div>
+                                </div>
+                            </div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Price</div></f:facet>
+                            <div class="p-3">
+                                <h:panelGroup rendered="#{p.activePromoType == 'DISCOUNT'}">
+                                    <div class="text-xs line-through text-[#51443D]">#{productAdminMB.formatVnd(p.unitCost)}</div>
+                                </h:panelGroup>
+                                <div class="font-bold text-[#421F06]">#{productAdminMB.formatVnd(p.salePrice)}</div>
+                                <h:panelGroup rendered="#{p.promoCurrentlyActive}">
+                                    <span class="mm-badge-promo">#{p.activePromoType == 'BUY1GET1' ? 'BUY 1 GET 1' : '-'.concat(p.discountPercent).concat('%')}</span>
+                                </h:panelGroup>
+                            </div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Stock</div></f:facet>
+                            <div class="p-3">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold #{p.outOfStock ? 'bg-red-100 text-red-700' : (p.lowStock ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">
+                                    #{p.quantity} #{p.unit}
+                                </span>
+                            </div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Visibility</div></f:facet>
+                            <div class="p-3">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold #{p.active ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'}">
+                                    #{p.active ? 'Visible' : 'Hidden'}
+                                </span>
+                            </div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Actions</div></f:facet>
+                            <div class="p-3 flex flex-wrap gap-2 text-xs font-semibold">
+                                <h:link outcome="/admin/productForm.xhtml" value="Edit" styleClass="px-2.5 py-1 rounded-lg bg-[#FED6B0] text-[#421F06]">
+                                    <f:param name="id" value="#{p.productId}"/>
+                                </h:link>
+                                <h:commandLink value="#{p.active ? 'Hide' : 'Show'}" action="#{productAdminMB.toggleActive(p)}" styleClass="px-2.5 py-1 rounded-lg bg-[#FDF1ED] text-[#51443D]">
+                                    <f:ajax execute="@this" render=":productTablePanel :productSummary :adminMessages"/>
+                                </h:commandLink>
+                                <h:commandLink value="Delete" action="#{productAdminMB.deleteOrHide(p)}"
+                                               onclick="return confirm('Delete or hide this product?');"
+                                               styleClass="px-2.5 py-1 rounded-lg bg-red-50 text-red-700">
+                                    <f:ajax execute="@this" render=":productTablePanel :productSummary :adminMessages"/>
+                                </h:commandLink>
+                            </div>
+                        </h:column>
+                    </h:dataTable>
+                </div>
+
+                <div class="p-4 flex items-center justify-between text-xs text-[#51443D] bg-[#FDF1ED]">
+                    <span>Page #{productAdminMB.page} of #{productAdminMB.totalPages}</span>
+                    <div class="flex gap-2">
+                        <h:commandButton value="Previous" action="#{productAdminMB.prevPage}" disabled="#{productAdminMB.page le 1}" styleClass="px-3 py-1.5 rounded-lg border border-[#E5D7CF] bg-white cursor-pointer">
+                            <f:ajax execute="@this" render=":productTablePanel"/>
+                        </h:commandButton>
+                        <h:commandButton value="Next" action="#{productAdminMB.nextPage}" disabled="#{productAdminMB.page ge productAdminMB.totalPages}" styleClass="px-3 py-1.5 rounded-lg border border-[#E5D7CF] bg-white cursor-pointer">
+                            <f:ajax execute="@this" render=":productTablePanel"/>
+                        </h:commandButton>
+                    </div>
+                </div>
+            </h:form>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>
+</html>

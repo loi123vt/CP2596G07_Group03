@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Register — MộcMart</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800&amp;family=Noto+Serif:wght@600;700&amp;display=swap"/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"/>
+    <link rel="stylesheet" href="#{request.contextPath}/resources/css/mocmart.css"/>
+</h:head>
+<h:body styleClass="mm-auth-standalone">
+    <div class="mm-auth-shell mm-auth-register">
+        <header class="mm-auth-topbar">
+            <h:link outcome="/shop.xhtml" styleClass="mm-auth-back">
+                <span aria-hidden="true">←</span> Back to Store
+            </h:link>
+            <h:link outcome="/index.xhtml" styleClass="mm-auth-home">MộcMart Home</h:link>
+        </header>
+
+        <h:link outcome="/index.xhtml" styleClass="mm-auth-logo">
+            <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+            <span>MộcMart</span>
+        </h:link>
+
+        <main class="mm-auth-content">
+            <h:messages globalOnly="false" styleClass="mm-msg-list mm-auth-messages"/>
+            <section class="mm-auth-card">
+                <aside class="mm-auth-photo mm-auth-photo-register">
+                    <div class="mm-auth-photo-copy">
+                        <span class="mm-auth-eyebrow">MộcMart Membership</span>
+                        <h1>Create an account to shop, save invoices, and review products</h1>
+                    </div>
+                    <div class="mm-auth-photo-tabs">
+                        <h:link outcome="/login.xhtml">Sign In</h:link>
+                        <span class="is-active">Register</span>
+                    </div>
+                    <p class="mm-auth-photo-footnote">Customer ID is automatically assigned by the system</p>
+                </aside>
+
+                <div class="mm-auth-form-panel mm-auth-register-panel">
+                    <div class="mm-auth-form-content">
+                        <span class="mm-auth-icon material-symbols-outlined" aria-hidden="true">person_add</span>
+                        <h2>Member Registration</h2>
+                        <h:form styleClass="mm-auth-fields mm-register-fields">
+                            <label class="mm-auth-register-field mm-register-last">
+                                <span>Last name *</span>
+                                <h:inputText value="#{authMB.regUser.lastName}" required="true"
+                                             a:placeholder="Last name" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field mm-register-middle">
+                                <span>Middle name</span>
+                                <h:inputText value="#{authMB.regUser.middleName}"
+                                             a:placeholder="Middle name (optional)" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field mm-register-first">
+                                <span>First name *</span>
+                                <h:inputText value="#{authMB.regUser.firstName}" required="true"
+                                             a:placeholder="First name" styleClass="mm-auth-input"/>
+                            </label>
+
+                            <label class="mm-auth-register-field">
+                                <span>Username *</span>
+                                <h:inputText value="#{authMB.regUser.username}" required="true"
+                                             a:placeholder="Username" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field">
+                                <span>Email *</span>
+                                <h:inputText value="#{authMB.regUser.email}" required="true"
+                                             a:type="email" a:placeholder="Email address" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field">
+                                <span>Password *</span>
+                                <h:inputSecret value="#{authMB.regPassword}" required="true"
+                                               a:placeholder="Password" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field">
+                                <span>Mobile phone *</span>
+                                <h:inputText value="#{authMB.regUser.mobile}" required="true"
+                                             a:placeholder="Mobile phone" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field">
+                                <span>Home phone</span>
+                                <h:inputText value="#{authMB.regUser.homePhone}"
+                                             a:placeholder="Home phone (optional)" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field">
+                                <span>Confirm password *</span>
+                                <h:inputSecret value="#{authMB.regConfirmPassword}" required="true"
+                                               a:placeholder="Confirm password" styleClass="mm-auth-input"/>
+                            </label>
+
+                            <label class="mm-auth-register-field mm-register-wide">
+                                <span>Street address *</span>
+                                <h:inputText value="#{authMB.regUser.street}" required="true"
+                                             a:placeholder="Street address" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field">
+                                <span>District / City *</span>
+                                <h:inputText value="#{authMB.regUser.city}" required="true"
+                                             a:placeholder="District / City" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field">
+                                <span>Province / State *</span>
+                                <h:inputText value="#{authMB.regUser.state}" required="true"
+                                             a:placeholder="Province / State" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field">
+                                <span>Country</span>
+                                <h:inputText value="#{authMB.regUser.country}"
+                                             a:placeholder="Vietnam" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field mm-register-card-number">
+                                <span>Credit card number (optional)</span>
+                                <h:inputText value="#{authMB.rawCardNumber}"
+                                             a:placeholder="Card number" styleClass="mm-auth-input"/>
+                            </label>
+                            <label class="mm-auth-register-field mm-register-card-expiry">
+                                <span>Expiry (MM/YY)</span>
+                                <h:inputText value="#{authMB.regUser.creditCardExpiry}"
+                                             a:placeholder="MM/YY" styleClass="mm-auth-input"/>
+                            </label>
+
+                            <div class="mm-auth-register-footer">
+                                <span>Already have an account?<h:link outcome="/login.xhtml">Sign In</h:link></span>
+                                <h:commandButton value="Register" action="#{authMB.register}"
+                                                 styleClass="mm-auth-submit"/>
+                            </div>
+                        </h:form>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="mm-auth-footer">
+            <span>MộcMart — Online Supermarket System</span>
+            <span>© 2026 MộcMart</span>
+        </footer>
+    </div>
+</h:body>
+</html>

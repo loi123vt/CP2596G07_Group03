@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">#{productAdminMB.editMode ? 'Edit Product' : 'Add Product'} — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">#{productAdminMB.editMode ? 'Edit Product' : 'Add New Product'}</h1>
+                <p class="text-sm text-[#51443D]">Enter a product name and/or select an image, then click AI Auto-Fill to analyze it with the local Ollama model.</p>
+            </div>
+            <h:link outcome="/admin/product.xhtml" value="&#8592; Back to Catalog" styleClass="text-sm font-semibold text-[#002D30] hover:underline"/>
+        </div>
+
+        <div class="mm-product-editor grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Main Product Form -->
+            <h:panelGroup id="productEditor" layout="block" styleClass="lg:col-span-8 mm-card p-6">
+                <h:form id="prodForm" prependId="false" enctype="multipart/form-data" styleClass="space-y-4">
+                    <div class="mm-ai-panel p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2 text-sm font-bold text-[#421F06]">
+                                <span class="material-symbols-outlined text-xl" aria-hidden="true">auto_awesome</span>
+                                Local AI Product Auto-Fill
+                            </div>
+                            <div id="aiStatusText" class="text-xs text-[#51443D]">Suggests Category, Brand, Unit, Market Price (VND), and Vietnamese Description.</div>
+                        </div>
+                        <button type="button" id="btnAiFill" onclick="runAiAutoFill()"
+                                class="mm-btn-teal inline-flex items-center gap-2 px-4 py-2 rounded text-sm font-bold cursor-pointer">
+                            <span class="material-symbols-outlined text-lg" aria-hidden="true">auto_awesome</span>
+                            AI Auto-Fill
+                        </button>
+                    </div>
+
+                    <div id="aiNoticeBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900"></div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Product Name *</label>
+                            <h:inputText id="productName" value="#{productAdminMB.formProduct.productName}" required="true"
+                                         styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="e.g., Gạo ST25 Ông Cua 5kg"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Category *</label>
+                            <h:selectOneMenu id="categoryId" value="#{productAdminMB.selectedCategoryId}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                                <f:selectItem itemValue="#{null}" itemLabel="-- Select Category --"/>
+                                <f:selectItems value="#{productAdminMB.categories}" var="c" itemValue="#{c.categoryId}" itemLabel="#{c.categoryName}"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Brand *</label>
+                            <h:selectOneMenu id="brandId" value="#{productAdminMB.selectedBrandId}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                                <f:selectItem itemValue="#{null}" itemLabel="-- Select Brand --"/>
+                                <f:selectItems value="#{productAdminMB.brands}" var="b" itemValue="#{b.brandId}" itemLabel="#{b.brandName}"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Unit *</label>
+                            <h:inputText id="unit" value="#{productAdminMB.formProduct.unit}" required="true"
+                                         styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="e.g., Túi 5kg / Chai 1L"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Unit Price (VND) *</label>
+                            <h:inputText id="unitCost" value="#{productAdminMB.formProduct.unitCost}" required="true"
+                                         a:onfocus="this.value=this.value.split('.').join('')"
+                                         a:onblur="formatVndInput(this)"
+                                         styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                                <f:convertNumber locale="vi_VN" groupingUsed="true" maxFractionDigits="0"/>
+                            </h:inputText>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Stock Quantity *</label>
+                            <h:inputText id="quantity" value="#{productAdminMB.formProduct.quantity}" required="true"
+                                         styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Product Image (Upload)</label>
+                            <h:inputFile id="imageFile" value="#{productAdminMB.imagePart}" styleClass="w-full text-xs text-[#51443D]"/>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Description</label>
+                            <h:inputTextarea id="description" value="#{productAdminMB.formProduct.description}" rows="4"
+                                             styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                    </div>
+
+                    <!-- Promotion Settings -->
+                    <div class="border-t border-[#E5D7CF] pt-4">
+                        <h3 class="text-sm font-bold text-[#421F06] mb-3">Promotion Settings (Optional)</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-[#51443D] mb-1">Promo Type</label>
+                                <h:selectOneMenu id="promoType" value="#{productAdminMB.formProduct.promoType}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" onchange="updatePromotionFields()">
+                                    <f:selectItem itemValue="NONE" itemLabel="None"/>
+                                    <f:selectItem itemValue="DISCOUNT" itemLabel="Percent Discount"/>
+                                    <f:selectItem itemValue="BUY1GET1" itemLabel="Buy 1 Get 1"/>
+                                </h:selectOneMenu>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-[#51443D] mb-1">Discount %</label>
+                                <h:inputText id="discountPercent" value="#{productAdminMB.formProduct.discountPercent}" a:disabled="#{productAdminMB.formProduct.promoType != 'DISCOUNT'}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-[#51443D] mb-1">Start Date</label>
+                                <h:inputText id="promoStart" value="#{productAdminMB.formProduct.promoStart}" a:disabled="#{empty productAdminMB.formProduct.promoType or productAdminMB.formProduct.promoType == 'NONE'}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:type="date" a:min="#{productAdminMB.minPromoDate}">
+                                    <f:convertDateTime pattern="yyyy-MM-dd"/>
+                                </h:inputText>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-[#51443D] mb-1">End Date</label>
+                                <h:inputText id="promoEnd" value="#{productAdminMB.formProduct.promoEnd}" a:disabled="#{empty productAdminMB.formProduct.promoType or productAdminMB.formProduct.promoType == 'NONE'}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:type="date" a:min="#{productAdminMB.minPromoDate}">
+                                    <f:convertDateTime pattern="yyyy-MM-dd"/>
+                                </h:inputText>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-2">
+                        <h:selectBooleanCheckbox id="isActive" value="#{productAdminMB.formProduct.active}"/>
+                        <label for="isActive" class="text-sm text-[#1F1B18]">Active (Visible on Storefront)</label>
+                    </div>
+
+                    <div class="pt-3 flex items-center gap-3">
+                        <h:commandButton value="Save Product" action="#{productAdminMB.saveProduct}"
+                                         styleClass="mm-btn-primary px-6 py-2.5 rounded-xl text-sm font-bold cursor-pointer"/>
+                        <h:link outcome="/admin/product.xhtml" value="Cancel" styleClass="px-5 py-2.5 rounded-xl border border-[#E5D7CF] text-sm font-semibold"/>
+                    </div>
+                </h:form>
+            </h:panelGroup>
+
+            <!-- Quick-Add Category & Brand Sidebar -->
+            <div class="lg:col-span-4 space-y-5">
+                <div class="mm-card p-5">
+                    <h2 class="text-sm font-bold text-[#421F06] mb-2">Quick-Add Category</h2>
+                    <p class="text-xs text-[#51443D] mb-3">If AI suggests a new category not yet in the database, create it here immediately.</p>
+                    <h:form id="quickCatForm" prependId="false" styleClass="flex gap-2">
+                        <h:inputText id="quickCategoryName" value="#{productAdminMB.quickCategoryName}" styleClass="flex-1 rounded-xl border-[#E5D7CF] text-sm" a:placeholder="New category name"/>
+                        <h:commandButton value="Add" action="#{productAdminMB.quickCreateCategory}" styleClass="mm-btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                            <f:ajax execute="@form" render=":categoryId :quickCatForm :adminMessages"/>
+                        </h:commandButton>
+                    </h:form>
+                </div>
+
+                <div class="mm-card p-5">
+                    <h2 class="text-sm font-bold text-[#421F06] mb-2">Quick-Add Brand</h2>
+                    <p class="text-xs text-[#51443D] mb-3">If AI detects a new brand not yet in the list, add and auto-select it here.</p>
+                    <h:form id="quickBrandForm" prependId="false" styleClass="flex gap-2">
+                        <h:inputText id="quickBrandName" value="#{productAdminMB.quickBrandName}" styleClass="flex-1 rounded-xl border-[#E5D7CF] text-sm" a:placeholder="New brand name"/>
+                        <h:commandButton value="Add" action="#{productAdminMB.quickCreateBrand}" styleClass="mm-btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                            <f:ajax execute="@form" render=":brandId :quickBrandForm :adminMessages"/>
+                        </h:commandButton>
+                    </h:form>
+                </div>
+
+                <h:panelGroup rendered="#{not empty productAdminMB.formProduct.imageUrl}">
+                    <div class="mm-card p-5">
+                        <div class="text-xs font-bold text-[#76593B] mb-2">Current Image Preview</div>
+                        <img src="#{productAdminMB.formProduct.imageUrl.startsWith('http') ? productAdminMB.formProduct.imageUrl : request.contextPath.concat(productAdminMB.formProduct.imageUrl)}"
+                             alt="Preview" class="w-full h-48 object-cover rounded-xl border border-[#E5D7CF]"/>
+                    </div>
+                </h:panelGroup>
+            </div>
+        </div>
+
+        <script>
+        //<![CDATA[
+        function formatVndInput(input) {
+            const digits = input.value.replace(/\D/g, '');
+            input.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function updatePromotionFields() {
+            const type = document.getElementById('promoType').value;
+            const discount = document.getElementById('discountPercent');
+            const start = document.getElementById('promoStart');
+            const end = document.getElementById('promoEnd');
+            const noPromotion = type === 'NONE';
+
+            discount.disabled = type !== 'DISCOUNT';
+            start.disabled = noPromotion;
+            end.disabled = noPromotion;
+            start.min = '#{productAdminMB.minPromoDate}';
+            end.min = start.value && start.value > start.min ? start.value : start.min;
+            if (type !== 'DISCOUNT') discount.value = '';
+            if (noPromotion) {
+                start.value = '';
+                end.value = '';
+            }
+        }
+
+        function resizeImageForAi(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const image = new Image();
+                    image.onload = () => {
+                        const maxSize = 768;
+                        const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(image.width * scale));
+                        canvas.height = Math.max(1, Math.round(image.height * scale));
+                        const context = canvas.getContext('2d');
+                        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.78).split(',')[1]);
+                    };
+                    image.onerror = () => resolve(null);
+                    image.src = reader.result;
+                };
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function runAiAutoFill() {
+            const btn = document.getElementById('btnAiFill');
+            const status = document.getElementById('aiStatusText');
+            const notice = document.getElementById('aiNoticeBox');
+            const nameVal = document.getElementById('productName').value.trim();
+            const unitVal = document.getElementById('unit').value.trim();
+            const fileInput = document.getElementById('imageFile');
+
+            if (!nameVal && (!fileInput || !fileInput.files.length)) {
+                alert('Please enter a Product Name or select a product image first.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+            status.textContent = 'Calling local Ollama model...';
+            notice.classList.add('hidden');
+            notice.innerHTML = '';
+
+            let imageBase64 = null;
+            let imageMimeType = null;
+
+            if (fileInput && fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                imageMimeType = file.type || 'image/jpeg';
+                imageBase64 = await resizeImageForAi(file);
+            }
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 70000);
+                const resp = await fetch('#{request.contextPath}/admin/api/product-ai-autofill', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        productName: nameVal,
+                        unit: unitVal,
+                        imageBase64: imageBase64,
+                        imageMimeType: imageMimeType
+                    })
+                });
+                clearTimeout(timeoutId);
+                const data = await resp.json();
+                if (!data.success) {
+                    status.textContent = 'AI is unavailable; you can still enter the product details and save manually.';
+                    notice.textContent = data.errorMessage || 'Could not reach the local AI service.';
+                    notice.classList.remove('hidden');
+                } else {
+                    const notices = [];
+                    const productNameInput = document.getElementById('productName');
+                    if (data.suggestedProductName && !productNameInput.value.trim()) {
+                        productNameInput.value = data.suggestedProductName;
+                    }
+                    if (data.categoryId) {
+                        document.getElementById('categoryId').value = String(data.categoryId);
+                    } else if (data.suggestedCategoryName) {
+                        document.getElementById('quickCategoryName').value = data.suggestedCategoryName;
+                        notices.push('Suggested new Category: <b>' + data.suggestedCategoryName + '</b> (pre-filled in Quick-Add Category box on the right).');
+                    }
+                    if (data.brandId) {
+                        document.getElementById('brandId').value = String(data.brandId);
+                    } else if (data.suggestedBrandName) {
+                        document.getElementById('quickBrandName').value = data.suggestedBrandName;
+                        notices.push('Suggested new Brand: <b>' + data.suggestedBrandName + '</b> (pre-filled in Quick-Add Brand box on the right).');
+                    }
+                    if (data.unit) document.getElementById('unit').value = data.unit;
+                    if (data.suggestedPrice && data.suggestedPrice > 0) {
+                        const priceInput = document.getElementById('unitCost');
+                        priceInput.value = String(data.suggestedPrice);
+                        formatVndInput(priceInput);
+                    }
+                    if (data.description) document.getElementById('description').value = data.description;
+
+                    if (notices.length > 0) {
+                        notice.innerHTML = notices.join('<br/>');
+                        notice.classList.remove('hidden');
+                    }
+                    status.textContent = 'Auto-filled successfully using local model ' + (data.modelUsed || 'Ollama') + '. Please review before saving.';
+                }
+            } catch (err) {
+                status.textContent = err.name === 'AbortError'
+                    ? 'AI timed out. Please try again or enter the product details manually.'
+                    : 'Network error: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'AI Auto-Fill';
+            }
+        }
+        document.getElementById('promoStart').addEventListener('change', updatePromotionFields);
+        document.getElementById('promoType').addEventListener('change', updatePromotionFields);
+        updatePromotionFields();
+        //]]>
+        </script>
+    </ui:define>
+</ui:composition>
+</html>

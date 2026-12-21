@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets" xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">Shop — MộcMart</ui:define>
+    <ui:define name="content">
+        <div class="mm-shop-page space-y-8">
+            <section class="mm-shop-hero text-white px-5 py-7 md:px-8 md:py-9">
+                <div class="max-w-3xl space-y-2 mb-6">
+                    <span class="text-xs font-semibold uppercase tracking-widest text-[#F6B995]">MộcMart Online Supermarket</span>
+                    <h1 class="text-3xl font-bold text-white">MộcMart Store</h1>
+                    <p class="text-sm text-[#FAEFEA]">Search by brand, price range, or alternative products and compare side by side before adding to your cart.</p>
+                </div>
+            <h:form styleClass="mm-shop-filter bg-white p-3 md:p-4 grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+                <div class="md:col-span-4">
+                    <label class="sr-only">Search Products</label>
+                    <h:inputText value="#{storeMB.keyword}" styleClass="w-full rounded border-[#D6C3B9] text-sm"
+                                 a:placeholder="Search products, brands, alternatives..."
+                                 onchange="this.form.querySelector('[id$=applyFilters]').click()"/>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold mb-1">Category</label>
+                    <h:selectOneMenu value="#{storeMB.categoryId}" styleClass="w-full rounded border-[#D6C3B9] text-sm"
+                                     onchange="this.form.querySelector('[id$=applyFilters]').click()">
+                        <f:selectItem itemLabel="All Categories" itemValue="#{null}"/>
+                        <f:selectItems value="#{storeMB.categories}" var="c" itemLabel="#{c.categoryName}" itemValue="#{c.categoryId}"/>
+                    </h:selectOneMenu>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold mb-1">Brand</label>
+                    <h:selectOneMenu value="#{storeMB.brandId}" styleClass="w-full rounded border-[#D6C3B9] text-sm"
+                                     onchange="this.form.querySelector('[id$=applyFilters]').click()">
+                        <f:selectItem itemLabel="All Brands" itemValue="#{null}"/>
+                        <f:selectItems value="#{storeMB.brands}" var="b" itemLabel="#{b.brandName}" itemValue="#{b.brandId}"/>
+                    </h:selectOneMenu>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold mb-1">Price Range</label>
+                    <h:selectOneMenu value="#{storeMB.priceRange}" styleClass="w-full rounded border-[#D6C3B9] text-sm"
+                                     onchange="this.form.querySelector('[id$=applyFilters]').click()">
+                        <f:selectItem itemLabel="Any Price" itemValue=""/>
+                        <f:selectItem itemLabel="Under 250.000đ" itemValue="UNDER_250"/>
+                        <f:selectItem itemLabel="250.000đ – 500.000đ" itemValue="250_500"/>
+                        <f:selectItem itemLabel="Over 500.000đ" itemValue="OVER_500"/>
+                    </h:selectOneMenu>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold mb-1">Sort By</label>
+                    <h:selectOneMenu value="#{storeMB.sortBy}" styleClass="w-full rounded border-[#D6C3B9] text-sm"
+                                     onchange="this.form.querySelector('[id$=applyFilters]').click()">
+                        <f:selectItem itemLabel="Most Popular" itemValue="POPULAR"/>
+                        <f:selectItem itemLabel="Price: Low to High" itemValue="PRICE_ASC"/>
+                        <f:selectItem itemLabel="Highest Rated" itemValue="RATING"/>
+                    </h:selectOneMenu>
+                </div>
+                <h:commandButton id="applyFilters" action="#{storeMB.applyShopFilter}" style="display:none"/>
+            </h:form>
+            </section>
+
+            <div class="mm-shop-results-bar">
+                <span>Showing #{storeMB.pagedProducts.size()} products</span>
+                <h:panelGroup rendered="#{compareMB.count eq 0}">
+                    <button type="button" class="mm-shop-compare-count" disabled="disabled">
+                        <span class="material-symbols-outlined" aria-hidden="true">compare_arrows</span>
+                        Compare: 0
+                    </button>
+                </h:panelGroup>
+                <h:panelGroup rendered="#{compareMB.count gt 0}">
+                    <button type="button" class="mm-shop-compare-count" onclick="document.getElementById('mm-compare-dialog').showModal()">
+                        <span class="material-symbols-outlined" aria-hidden="true">compare_arrows</span>
+                        Compare: #{compareMB.count}
+                    </button>
+                </h:panelGroup>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <ui:repeat value="#{storeMB.pagedProducts}" var="p">
+                    <article class="mm-product-card mm-card overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="mm-product-image relative aspect-square bg-[#FDF1ED]">
+                                <a href="#{request.contextPath}/productDetail.xhtml?id=#{p.productId}">
+                                    <img src="#{p.imageUrl != null and !p.imageUrl.isEmpty() ? request.contextPath.concat(p.imageUrl) : request.contextPath.concat('/resources/images/product-placeholder.svg')}"
+                                         onerror="this.onerror=null;this.src='#{request.contextPath}/resources/images/product-placeholder.svg';"
+                                         alt="#{p.productName}" class="w-full h-full object-cover"/>
+                                </a>
+                                <h:panelGroup rendered="#{p.activePromoType == 'DISCOUNT'}">
+                                    <span class="absolute top-2 left-2 mm-badge-discount">#{p.discountPercent}% Off</span>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{p.activePromoType == 'BUY1GET1'}">
+                                    <span class="absolute top-2 left-2 mm-badge-bogo">Buy 1 Get 1</span>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{p.lowStock and not p.outOfStock}">
+                                    <span class="absolute bottom-2 left-2 mm-badge-low-stock">Only #{p.quantity} left</span>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{p.outOfStock}">
+                                    <span class="absolute bottom-2 left-2 mm-badge-out-of-stock">Out of Stock</span>
+                                </h:panelGroup>
+                            </div>
+                            <div class="p-4 space-y-2">
+                                <div class="text-[11px] text-[#76593B]">#{p.brand.brandName}</div>
+                                <a href="#{request.contextPath}/productDetail.xhtml?id=#{p.productId}" class="font-semibold text-base hover:text-[#421F06] line-clamp-2">#{p.productName}</a>
+                                <div class="font-bold text-[#1F1B18]">#{storeMB.formatVnd(p.salePrice)}</div>
+                                <h:panelGroup rendered="#{p.activePromoType == 'DISCOUNT'}">
+                                    <div class="text-xs line-through text-slate-400">#{storeMB.formatVnd(p.unitCost)}</div>
+                                </h:panelGroup>
+                                <div class="text-[11px] text-[#51443D]">★ #{storeMB.getAvgRating(p.productId)} • Sold #{storeMB.getSoldQty(p.productId)} • Stock #{p.quantity}</div>
+                            </div>
+                        </div>
+                        <div class="p-4 pt-0">
+                            <h:form styleClass="flex gap-1">
+                                <h:commandButton value="#{p.outOfStock ? 'Sold Out' : 'Add'}" disabled="#{p.outOfStock}"
+                                                 action="#{cartMB.addToCart(p.productId, 1)}"
+                                                 styleClass="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer #{p.outOfStock ? 'bg-slate-200 text-slate-500' : 'mm-btn-primary'}">
+                                    <f:ajax execute="@this" render=":globalMessages :cartCount"/>
+                                </h:commandButton>
+                                <h:commandButton value="Compare" action="#{compareMB.addToCompare(p.productId)}"
+                                                 styleClass="mm-compare-add px-2 py-1.5 rounded-lg border text-xs cursor-pointer"/>
+                                <h:commandButton value="#{storeMB.isWishlisted(p.productId) ? '♥' : '♡'}" action="#{storeMB.toggleWishlist(p.productId)}"
+                                                 styleClass="px-2 py-1.5 rounded-lg border text-xs text-[#BA1A1A] cursor-pointer"/>
+                            </h:form>
+                        </div>
+                    </article>
+                </ui:repeat>
+            </div>
+
+            <h:panelGroup rendered="#{empty storeMB.pagedProducts}" layout="block" styleClass="mm-card p-8 text-center text-sm text-[#51443D]">
+                No products match your filters. Try changing your search.
+            </h:panelGroup>
+
+            <h:form styleClass="mm-shop-pagination">
+                <span>Page #{storeMB.page} of #{storeMB.totalPages} · #{storeMB.matchingProductCount} total products available</span>
+                <div class="flex items-center gap-1">
+                    <h:commandButton value="Prev" action="#{storeMB.prevPage}" disabled="#{storeMB.page le 1}"
+                                     styleClass="mm-page-button"/>
+                    <ui:repeat value="#{storeMB.pageNumbers}" var="pageNumber">
+                        <h:commandButton value="#{pageNumber}" action="#{storeMB.goToPage(pageNumber)}"
+                                         styleClass="mm-page-button #{storeMB.page eq pageNumber ? 'is-active' : ''}"/>
+                    </ui:repeat>
+                    <h:commandButton value="Next" action="#{storeMB.nextPage}" disabled="#{storeMB.page ge storeMB.totalPages}"
+                                     styleClass="mm-page-button"/>
+                </div>
+            </h:form>
+
+            <h:panelGroup rendered="#{compareMB.count gt 0}" layout="block">
+                <dialog id="mm-compare-dialog" class="mm-compare-dialog">
+                    <div class="mm-compare-selection-bar">
+                        <strong><span class="material-symbols-outlined" aria-hidden="true">compare_arrows</span> Selected (#{compareMB.count}/4)</strong>
+                        <div class="mm-compare-chips">
+                            <ui:repeat value="#{compareMB.compareList}" var="selectedProduct">
+                                <span class="mm-compare-chip">
+                                    #{selectedProduct.productName}
+                                    <h:form>
+                                        <h:commandLink value="×" title="Remove #{selectedProduct.productName}"
+                                                       action="#{compareMB.removeFromCompare(selectedProduct.productId)}"/>
+                                    </h:form>
+                                </span>
+                            </ui:repeat>
+                        </div>
+                        <div class="flex items-center gap-2 ml-auto">
+                            <h:form>
+                                <h:commandButton value="Clear All" action="#{compareMB.clearAll}"
+                                                 styleClass="mm-compare-clear"/>
+                            </h:form>
+                            <button type="button" class="mm-compare-now" onclick="document.getElementById('mm-compare-dialog').close()">Done</button>
+                        </div>
+                    </div>
+                    <section class="mm-compare-panel">
+                        <header class="mm-compare-heading">
+                            <div>
+                                <h2>Compare Products</h2>
+                                <p>Place products side by side to compare prices, offers, and ratings.</p>
+                            </div>
+                            <button type="button" class="mm-compare-close" aria-label="Close comparison"
+                                    onclick="document.getElementById('mm-compare-dialog').close()">×</button>
+                        </header>
+                        <div class="overflow-x-auto">
+                            <table class="mm-compare-table">
+                                <tbody>
+                                    <tr>
+                                        <th scope="row">Product</th>
+                                        <ui:repeat value="#{compareMB.compareList}" var="p">
+                                            <td>
+                                                <a href="#{request.contextPath}/productDetail.xhtml?id=#{p.productId}" class="mm-compare-product">
+                                                    <img src="#{p.imageUrl != null and !p.imageUrl.isEmpty() ? request.contextPath.concat(p.imageUrl) : request.contextPath.concat('/resources/images/product-placeholder.svg')}"
+                                                         onerror="this.onerror=null;this.src='#{request.contextPath}/resources/images/product-placeholder.svg';"
+                                                         alt="#{p.productName}"/>
+                                                    <strong>#{p.productName}</strong>
+                                                </a>
+                                            </td>
+                                        </ui:repeat>
+                                    </tr>
+                                    <tr><th scope="row">Brand</th><ui:repeat value="#{compareMB.compareList}" var="p"><td>#{p.brand.brandName}</td></ui:repeat></tr>
+                                    <tr><th scope="row">Category</th><ui:repeat value="#{compareMB.compareList}" var="p"><td>#{p.category.categoryName}</td></ui:repeat></tr>
+                                    <tr><th scope="row">Price</th><ui:repeat value="#{compareMB.compareList}" var="p"><td class="font-bold">#{storeMB.formatVnd(p.salePrice)}</td></ui:repeat></tr>
+                                    <tr>
+                                        <th scope="row">Offer / Stock</th>
+                                        <ui:repeat value="#{compareMB.compareList}" var="p">
+                                            <td>
+                                                <h:panelGroup rendered="#{p.activePromoType == 'BUY1GET1'}"><span class="mm-badge-bogo">Buy 1 Get 1</span></h:panelGroup>
+                                                <h:panelGroup rendered="#{p.activePromoType == 'DISCOUNT'}"><span class="mm-badge-discount">#{p.discountPercent}% Off</span></h:panelGroup>
+                                                <h:panelGroup rendered="#{p.activePromoType == null and p.lowStock and not p.outOfStock}"><span class="mm-badge-low-stock">Only #{p.quantity} left</span></h:panelGroup>
+                                                <h:panelGroup rendered="#{p.activePromoType == null and not p.lowStock and not p.outOfStock}"><span class="mm-badge-discount">In stock</span></h:panelGroup>
+                                                <h:panelGroup rendered="#{p.outOfStock}"><span class="mm-badge-out-of-stock">Out of Stock</span></h:panelGroup>
+                                            </td>
+                                        </ui:repeat>
+                                    </tr>
+                                    <tr><th scope="row">Rating</th><ui:repeat value="#{compareMB.compareList}" var="p"><td>★ #{compareMB.getAvgRating(p.productId)} / 5.0</td></ui:repeat></tr>
+                                    <tr><th scope="row">Highlights</th><ui:repeat value="#{compareMB.compareList}" var="p"><td>#{p.description}</td></ui:repeat></tr>
+                                    <tr>
+                                        <th scope="row">Action</th>
+                                        <ui:repeat value="#{compareMB.compareList}" var="p">
+                                            <td>
+                                                <h:form>
+                                                    <h:commandButton value="#{p.outOfStock ? 'Out of Stock' : 'Add to Cart'}"
+                                                                     disabled="#{p.outOfStock}"
+                                                                     action="#{cartMB.addToCart(p.productId, 1)}"
+                                                                     styleClass="mm-btn-primary px-4 py-2 rounded text-xs font-bold cursor-pointer">
+                                                        <f:ajax execute="@this" render=":globalMessages :cartCount"/>
+                                                    </h:commandButton>
+                                                </h:form>
+                                            </td>
+                                        </ui:repeat>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </dialog>
+            </h:panelGroup>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

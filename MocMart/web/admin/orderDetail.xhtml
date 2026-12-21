@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Order Detail — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Order #{orderAdminMB.selectedOrder.orderCode}</h1>
+                <p class="text-sm text-[#51443D]">Status: <strong>#{orderAdminMB.selectedOrder.status}</strong> · Payment: <strong>#{orderAdminMB.selectedOrder.paymentMethod} (#{orderAdminMB.selectedOrder.paymentStatus})</strong></p>
+            </div>
+            <h:link outcome="/admin/order.xhtml" value="&#8592; Back to Orders" styleClass="text-sm font-semibold text-[#002D30] hover:underline"/>
+        </div>
+
+        <h:panelGroup id="orderDetailPanel" layout="block">
+            <h:panelGroup rendered="#{empty orderAdminMB.selectedOrder}">
+                <div class="mm-card p-6 text-sm text-red-700">Order not found.</div>
+            </h:panelGroup>
+
+            <h:panelGroup rendered="#{not empty orderAdminMB.selectedOrder}">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left: Items & Customer Info -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="mm-card p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <div class="text-xs font-bold uppercase text-[#76593B] mb-1">Customer &amp; Shipping</div>
+                            <div class="font-bold">#{orderAdminMB.selectedOrder.user.displayName} (#{orderAdminMB.selectedOrder.user.customerCode})</div>
+                            <div>Phone: #{orderAdminMB.selectedOrder.receiverPhone}</div>
+                            <div>Address: #{orderAdminMB.selectedOrder.shippingAddress}</div>
+                            <div>Method: #{orderAdminMB.selectedOrder.shippingMethod}</div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold uppercase text-[#76593B] mb-1">Financial Breakdown</div>
+                            <div>Shipping Fee: #{orderAdminMB.formatVnd(orderAdminMB.selectedOrder.shippingFee)}</div>
+                            <div>Voucher Discount: -#{orderAdminMB.formatVnd(orderAdminMB.selectedOrder.voucherDiscount)}</div>
+                            <div class="text-lg font-extrabold text-[#421F06] mt-1">Total: #{orderAdminMB.formatVnd(orderAdminMB.selectedOrder.amount)}</div>
+                            <h:panelGroup rendered="#{orderAdminMB.selectedOrder.paymentMethod == 'QR'}">
+                                <div class="mt-2 text-xs">
+                                    <strong>QR transfer notice:</strong>
+                                    <span class="#{orderAdminMB.qrPaymentVerified ? 'text-emerald-700' : (orderAdminMB.qrPaymentReported ? 'text-amber-700' : 'text-[#51443D]')}">
+                                        #{orderAdminMB.qrPaymentVerified ? 'Payment verified by Admin.' : (orderAdminMB.qrPaymentReported ? 'Customer reported a transfer; receipt check required.' : (orderAdminMB.qrPaymentNotReceived ? 'Admin checked: payment not received.' : 'No transfer notice from customer yet.'))}
+                                    </span>
+                                </div>
+                            </h:panelGroup>
+                        </div>
+                    </div>
+
+                    <!-- Reasons / Refund Bank Info -->
+                    <h:panelGroup rendered="#{not empty orderAdminMB.selectedOrder.cancelReason or not empty orderAdminMB.selectedOrder.refuseReason or not empty orderAdminMB.selectedOrder.rejectReason or not empty orderAdminMB.selectedOrder.refundAccountNumber}">
+                        <div class="mm-card p-5 bg-amber-50 border-amber-300 text-sm space-y-1">
+                            <div class="font-bold text-[#421F06]">Request &amp; Refund Details</div>
+                            <h:panelGroup rendered="#{not empty orderAdminMB.selectedOrder.cancelReason}"><div><strong>Cancel Reason:</strong> #{orderAdminMB.selectedOrder.cancelReason}</div></h:panelGroup>
+                            <h:panelGroup rendered="#{not empty orderAdminMB.selectedOrder.refuseReason}"><div><strong>Return/Refuse Reason:</strong> #{orderAdminMB.selectedOrder.refuseReason}</div></h:panelGroup>
+                            <h:panelGroup rendered="#{not empty orderAdminMB.selectedOrder.rejectReason}"><div><strong>Reject Reason:</strong> #{orderAdminMB.selectedOrder.rejectReason}</div></h:panelGroup>
+                            <h:panelGroup rendered="#{not empty orderAdminMB.selectedOrder.refundAccountNumber}">
+                                <div><strong>Refund Bank:</strong> #{orderAdminMB.selectedOrder.refundBank} — #{orderAdminMB.selectedOrder.refundAccountNumber} (#{orderAdminMB.selectedOrder.refundAccountName})</div>
+                            </h:panelGroup>
+                        </div>
+                    </h:panelGroup>
+
+                    <!-- Line Items -->
+                    <div class="mm-card overflow-hidden">
+                        <div class="p-4 border-b border-[#E5D7CF] font-bold text-[#421F06]">Order Items</div>
+                        <h:dataTable value="#{orderAdminMB.selectedDetails}" var="d" styleClass="w-full text-sm text-left"
+                                     headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                     rowClasses="border-b border-[#F3DFD5]">
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Product</div></f:facet>
+                                <div class="p-3 font-semibold">#{d.product.productName}</div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Qty</div></f:facet>
+                                <div class="p-3">#{d.quantity} <h:panelGroup rendered="#{d.freeQty gt 0}"><span class="text-xs text-emerald-700 font-bold">(+#{d.freeQty} free)</span></h:panelGroup></div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Unit Price</div></f:facet>
+                                <div class="p-3">#{orderAdminMB.formatVnd(d.unitPrice)}</div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"><div class="p-3">Subtotal</div></f:facet>
+                                <div class="p-3 font-bold">#{orderAdminMB.formatVnd(d.lineTotal)}</div>
+                            </h:column>
+                        </h:dataTable>
+                    </div>
+                </div>
+
+                <!-- Right: Workflow Actions & Audit Timeline -->
+                <div class="space-y-6">
+                    <div class="mm-card p-5">
+                        <h2 class="text-base font-bold text-[#421F06] mb-3">Workflow Actions</h2>
+                        <h:form id="orderActionsForm" styleClass="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-[#51443D] mb-1">
+                                    #{orderAdminMB.selectedOrder.status == 'PENDING' ? 'Reject reason (required to reject)' : 'Staff note (optional)'}
+                                </label>
+                                <h:inputTextarea id="actionNote" value="#{orderAdminMB.actionNote}" rows="2" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="#{orderAdminMB.selectedOrder.status == 'PENDING' ? 'Enter the reason if rejecting this order...' : 'Optional note...'}"/>
+                            </div>
+
+                            <div class="flex flex-col gap-2">
+                                <h:commandButton value="Receipt Check: Payment Received" rendered="#{orderAdminMB.selectedOrder.status == 'PENDING' and orderAdminMB.selectedOrder.paymentMethod == 'QR' and orderAdminMB.selectedOrder.paymentStatus == 'UNPAID' and orderAdminMB.qrPaymentReported}"
+                                                 action="#{orderAdminMB.verifyQrPayment(orderAdminMB.selectedOrder.orderId)}"
+                                                 styleClass="bg-[#002D30] text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@this" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:commandButton value="Receipt Check: Payment Not Received" rendered="#{orderAdminMB.selectedOrder.status == 'PENDING' and orderAdminMB.selectedOrder.paymentMethod == 'QR' and orderAdminMB.selectedOrder.paymentStatus == 'UNPAID' and orderAdminMB.qrPaymentReported}"
+                                                 action="#{orderAdminMB.verifyQrNotReceived(orderAdminMB.selectedOrder.orderId)}"
+                                                 styleClass="bg-amber-600 text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@this" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:commandButton value="Accept &amp; Start Preparing" rendered="#{orderAdminMB.selectedOrder.status == 'PENDING' and (orderAdminMB.selectedOrder.paymentMethod != 'QR' or orderAdminMB.selectedOrder.paymentStatus == 'PAID')}"
+                                                 action="#{orderAdminMB.updateStatus(orderAdminMB.selectedOrder.orderId, 'PREPARING')}"
+                                                 styleClass="mm-btn-primary py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@form" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:panelGroup rendered="#{orderAdminMB.selectedOrder.status == 'PENDING' and orderAdminMB.selectedOrder.paymentMethod == 'QR' and not orderAdminMB.qrPaymentReported}">
+                                    <p class="text-xs text-amber-700">Wait for the customer to report the transfer, then verify the receipt before preparing.</p>
+                                </h:panelGroup>
+                                <h:commandButton value="#{orderAdminMB.selectedOrder.paymentStatus == 'PAID' and (orderAdminMB.selectedOrder.paymentMethod == 'CARD' or orderAdminMB.selectedOrder.paymentMethod == 'QR') ? 'Reject Order &amp; Refund Payment' : 'Reject Order'}"
+                                                 rendered="#{orderAdminMB.selectedOrder.status == 'PENDING' and (orderAdminMB.selectedOrder.paymentMethod != 'QR' or orderAdminMB.selectedOrder.paymentStatus == 'PAID' or not orderAdminMB.qrPaymentReported or orderAdminMB.qrPaymentNotReceived)}"
+                                                 action="#{orderAdminMB.updateStatus(orderAdminMB.selectedOrder.orderId, 'REJECTED')}"
+                                                 styleClass="bg-red-600 text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@form" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:commandButton value="Mark as Shipping" rendered="#{orderAdminMB.selectedOrder.status == 'PREPARING'}"
+                                                 action="#{orderAdminMB.updateStatus(orderAdminMB.selectedOrder.orderId, 'SHIPPING')}"
+                                                 styleClass="mm-btn-teal py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@form" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:commandButton value="Mark as Delivered" rendered="#{orderAdminMB.selectedOrder.status == 'SHIPPING'}"
+                                                 action="#{orderAdminMB.updateStatus(orderAdminMB.selectedOrder.orderId, 'DELIVERED')}"
+                                                 styleClass="bg-emerald-700 text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@form" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+
+                                <!-- Cancel Request Approval -->
+                                <h:commandButton value="Receipt Check: Payment Received" rendered="#{orderAdminMB.selectedOrder.status == 'CANCEL_REQUESTED' and orderAdminMB.selectedOrder.paymentMethod == 'QR' and orderAdminMB.selectedOrder.paymentStatus == 'UNPAID' and orderAdminMB.qrPaymentReported}"
+                                                 action="#{orderAdminMB.verifyQrPayment(orderAdminMB.selectedOrder.orderId)}"
+                                                 styleClass="bg-[#002D30] text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@this" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:commandButton value="Receipt Check: Payment Not Received" rendered="#{orderAdminMB.selectedOrder.status == 'CANCEL_REQUESTED' and orderAdminMB.selectedOrder.paymentMethod == 'QR' and orderAdminMB.selectedOrder.paymentStatus == 'UNPAID' and orderAdminMB.qrPaymentReported}"
+                                                 action="#{orderAdminMB.verifyQrNotReceived(orderAdminMB.selectedOrder.orderId)}"
+                                                 styleClass="bg-amber-600 text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@this" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:commandButton value="Approve Cancellation" rendered="#{orderAdminMB.selectedOrder.status == 'CANCEL_REQUESTED'}"
+                                                 action="#{orderAdminMB.processCancel(orderAdminMB.selectedOrder.orderId, true)}"
+                                                 styleClass="bg-emerald-700 text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@form" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:commandButton value="Reject Cancellation" rendered="#{orderAdminMB.selectedOrder.status == 'CANCEL_REQUESTED'}"
+                                                 action="#{orderAdminMB.processCancel(orderAdminMB.selectedOrder.orderId, false)}"
+                                                 styleClass="bg-amber-600 text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@form" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+
+                                <!-- Return / Refuse Approval -->
+                                <h:commandButton value="Approve Return" rendered="#{orderAdminMB.selectedOrder.status == 'REFUSE_REQUESTED'}"
+                                                 action="#{orderAdminMB.processRefuse(orderAdminMB.selectedOrder.orderId, true)}"
+                                                 styleClass="bg-emerald-700 text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@form" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                                <h:commandButton value="Reject Return — Complete Order" rendered="#{orderAdminMB.selectedOrder.status == 'REFUSE_REQUESTED'}"
+                                                 action="#{orderAdminMB.processRefuse(orderAdminMB.selectedOrder.orderId, false)}"
+                                                 styleClass="bg-amber-600 text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@form" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+
+                                <!-- Admin Refund Confirmation -->
+                                <h:commandButton value="Confirm Bank Refunded (Admin)" rendered="#{authMB.admin and orderAdminMB.selectedOrder.paymentStatus == 'REFUND_PENDING' and (orderAdminMB.selectedOrder.paymentMethod == 'CARD' or orderAdminMB.selectedOrder.paymentMethod == 'QR')}"
+                                                 action="#{orderAdminMB.confirmRefunded(orderAdminMB.selectedOrder.orderId)}"
+                                                 styleClass="bg-[#002D30] text-white py-2 rounded-xl text-sm font-bold cursor-pointer">
+                                    <f:ajax execute="@this" render=":orderDetailPanel :adminMessages"/>
+                                </h:commandButton>
+                            </div>
+                        </h:form>
+                    </div>
+
+                    <div class="mm-card p-5">
+                        <h2 class="text-base font-bold text-[#421F06] mb-3">Staff Audit Timeline</h2>
+                        <h:panelGroup rendered="#{empty orderAdminMB.timeline}">
+                            <p class="text-xs text-[#51443D]">No staff actions logged yet.</p>
+                        </h:panelGroup>
+                        <div class="space-y-3">
+                            <ui:repeat value="#{orderAdminMB.timeline}" var="log">
+                                <div class="border-l-2 border-[#76593B] pl-3 text-xs">
+                                    <div class="font-bold text-[#421F06]">#{log.actionType}</div>
+                                    <div class="text-[#1F1B18]">#{log.detail}</div>
+                                    <div class="text-[#76593B] mt-0.5">
+                                        by #{log.user.displayName} · <h:outputText value="#{log.createdAt}"><f:convertDateTime pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                                    </div>
+                                </div>
+                            </ui:repeat>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            </h:panelGroup>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>
+</html>

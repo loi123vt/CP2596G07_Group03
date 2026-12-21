@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">My Profile — MộcMart</ui:define>
+    <ui:define name="content">
+        <section class="mm-account-page max-w-5xl mx-auto space-y-6">
+            <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#D6C3B9]">
+                <div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-[#421F06]">Customer Profile</div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-[#1F1B18] mt-1">My Account</h1>
+                </div>
+                <h:link outcome="/secure/orders.xhtml" styleClass="inline-flex items-center gap-2 px-4 py-2 rounded border border-[#D6C3B9] bg-white text-sm font-semibold text-[#1F1B18] hover:border-[#421F06]">
+                    <span class="material-symbols-outlined text-lg text-[#421F06]" aria-hidden="true">receipt_long</span>View My Orders
+                </h:link>
+            </header>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <aside class="lg:col-span-4 mm-card p-6 space-y-5">
+                    <div class="flex items-center gap-3 pb-4 border-b border-[#D6C3B9]">
+                        <div class="w-12 h-12 rounded-full bg-[#421F06] text-white flex items-center justify-center">
+                            <span class="material-symbols-outlined text-2xl" aria-hidden="true">person</span>
+                        </div>
+                        <div>
+                            <h2 class="font-semibold text-[#1F1B18]">#{authMB.loggedUser.displayName}</h2>
+                            <div class="text-xs text-[#51443D]">@#{authMB.loggedUser.username}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-[#51443D]">Customer ID</span>
+                        <strong>#{authMB.loggedUser.customerCode}</strong>
+                    </div>
+                    <div class="flex flex-col gap-2 pt-2">
+                        <h:link outcome="/secure/orders.xhtml" styleClass="text-sm font-semibold text-[#421F06] hover:underline">Order History →</h:link>
+                        <h:link outcome="/secure/changePassword.xhtml" styleClass="text-sm font-semibold text-[#421F06] hover:underline">Change Password →</h:link>
+                    </div>
+                </aside>
+                <div class="lg:col-span-8 mm-card p-6 md:p-7 space-y-5">
+            <div class="flex items-center gap-2 pb-3 border-b border-[#D6C3B9]">
+                <span class="material-symbols-outlined text-xl text-[#421F06]" aria-hidden="true">manage_accounts</span>
+                <h2 class="font-bold text-lg text-[#1F1B18]">Personal &amp; Payment Details</h2>
+            </div>
+            <h:form styleClass="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">First Name</label><h:inputText value="#{authMB.loggedUser.firstName}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">Middle Name</label><h:inputText value="#{authMB.loggedUser.middleName}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">Last Name</label><h:inputText value="#{authMB.loggedUser.lastName}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold mb-1">Mobile</label><h:inputText value="#{authMB.loggedUser.mobile}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">Home Phone</label><h:inputText value="#{authMB.loggedUser.homePhone}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">Street</label><h:inputText value="#{authMB.loggedUser.street}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">District / City</label><h:inputText value="#{authMB.loggedUser.city}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">Province / State</label><h:inputText value="#{authMB.loggedUser.state}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">Saved Card</label><input type="text" readonly="readonly" value="#{authMB.loggedUser.creditCardNumber}" class="w-full rounded-xl bg-slate-100 border-[#E5D7CF] text-sm"/></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-xl bg-[#FDF1ED]">
+                    <div><label class="block text-xs font-semibold mb-1">Replace Credit Card Number (Luhn Validated)</label><h:inputText value="#{authMB.editRawCard}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                    <div><label class="block text-xs font-semibold mb-1">Card Expiry (MM/YY)</label><h:inputText value="#{authMB.loggedUser.creditCardExpiry}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/></div>
+                </div>
+                <h:commandButton value="Save Profile Changes" action="#{authMB.updateProfile}" styleClass="px-6 py-2.5 rounded-xl mm-btn-primary text-sm font-bold cursor-pointer"/>
+            </h:form>
+                </div>
+            </div>
+        </section>
+    </ui:define>
+</ui:composition>
+</html>

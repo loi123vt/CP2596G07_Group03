@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Users &amp; Staff — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Users &amp; Staff Accounts</h1>
+                <p class="text-sm text-[#51443D]">
+                    Customers: <strong>#{userAdminMB.activeCustomerCount}</strong> ·
+                    Staff: <strong>#{userAdminMB.staffCount}</strong> ·
+                    Admins: <strong>#{userAdminMB.adminCount}</strong> ·
+                    Locked: <strong class="text-red-700">#{userAdminMB.lockedCount}</strong>
+                </p>
+            </div>
+            <a href="#{request.contextPath}/admin/export-excel?type=users" class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export Excel</a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Staff Form -->
+            <div class="mm-card p-5 h-fit">
+                <h2 class="text-base font-bold text-[#421F06] mb-3">#{empty userAdminMB.formUser.userId ? 'Create Staff Account' : 'Edit Staff Account'}</h2>
+                <h:form styleClass="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Username *</label>
+                        <h:inputText value="#{userAdminMB.formUser.username}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Full Name *</label>
+                        <h:inputText value="#{userAdminMB.formUser.fullName}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Email *</label>
+                        <h:inputText value="#{userAdminMB.formUser.email}" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Phone</label>
+                            <h:inputText value="#{userAdminMB.formUser.phone}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Position</label>
+                            <h:inputText value="#{userAdminMB.formUser.position}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Sales / Warehouse"/>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Hourly Rate (VND)</label>
+                            <h:inputText value="#{userAdminMB.formUser.hourlyRate}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">OT Penalty (VND)</label>
+                            <h:inputText value="#{userAdminMB.formUser.overtimePenalty}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#51443D] mb-1">Password (leave blank for default Staff@123)</label>
+                        <h:inputSecret value="#{userAdminMB.formPassword}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <h:commandButton value="Save Staff" action="#{userAdminMB.saveStaff}" styleClass="mm-btn-primary px-5 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                        <h:commandButton value="Reset" action="#{userAdminMB.resetStaffForm}" immediate="true" styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] text-sm cursor-pointer"/>
+                    </div>
+                </h:form>
+            </div>
+
+            <!-- Users Table -->
+            <div class="lg:col-span-2 space-y-4">
+                <div class="mm-card p-4">
+                    <h:form styleClass="grid grid-cols-1 md:grid-cols-4 gap-2">
+                        <h:inputText value="#{userAdminMB.keyword}" styleClass="rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Search name/email/username"/>
+                        <h:selectOneMenu value="#{userAdminMB.roleFilter}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                            <f:selectItem itemValue="ALL" itemLabel="All Roles"/>
+                            <f:selectItem itemValue="Admin" itemLabel="Admin"/>
+                            <f:selectItem itemValue="Staff" itemLabel="Staff"/>
+                            <f:selectItem itemValue="Customer" itemLabel="Customer"/>
+                        </h:selectOneMenu>
+                        <h:selectOneMenu value="#{userAdminMB.activeFilter}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                            <f:selectItem itemValue="ALL" itemLabel="All Status"/>
+                            <f:selectItem itemValue="ACTIVE" itemLabel="Active"/>
+                            <f:selectItem itemValue="LOCKED" itemLabel="Locked"/>
+                        </h:selectOneMenu>
+                        <h:commandButton value="Filter" action="#{userAdminMB.search}" styleClass="mm-btn-primary rounded-xl text-sm font-semibold py-2 cursor-pointer"/>
+                    </h:form>
+                </div>
+
+                <div class="mm-card overflow-hidden">
+                    <h:form>
+                        <div class="overflow-x-auto">
+                            <h:dataTable value="#{userAdminMB.pagedUsers}" var="u" styleClass="w-full text-sm text-left"
+                                         headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                         rowClasses="border-b border-[#F3DFD5]">
+                                <h:column>
+                                    <f:facet name="header"><div class="p-3">User</div></f:facet>
+                                    <div class="p-3">
+                                        <div class="font-bold">#{u.displayName}</div>
+                                        <div class="text-xs text-[#51443D]">@#{u.username} · #{u.email}</div>
+                                    </div>
+                                </h:column>
+                                <h:column>
+                                    <f:facet name="header"><div class="p-3">Role</div></f:facet>
+                                    <div class="p-3">
+                                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#FED6B0] text-[#421F06]">#{u.role}</span>
+                                        <h:panelGroup rendered="#{u.role == 'Staff'}">
+                                            <div class="text-[11px] text-[#76593B] mt-0.5">#{userAdminMB.formatVnd(u.hourlyRate)}/h</div>
+                                        </h:panelGroup>
+                                    </div>
+                                </h:column>
+                                <h:column>
+                                    <f:facet name="header"><div class="p-3">Status</div></f:facet>
+                                    <div class="p-3">
+                                        <span class="px-2 py-0.5 rounded-full text-xs font-bold #{u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                                            #{u.active ? 'Active' : 'Locked'}
+                                        </span>
+                                    </div>
+                                </h:column>
+                                <h:column>
+                                    <f:facet name="header"><div class="p-3">Actions</div></f:facet>
+                                    <div class="p-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+                                        <h:commandLink value="Edit" rendered="#{u.role == 'Staff'}" action="#{userAdminMB.editStaff(u)}" styleClass="px-2 py-1 rounded bg-[#FED6B0] text-[#421F06]"/>
+                                        <h:commandLink value="#{u.active ? 'Lock' : 'Unlock'}" action="#{userAdminMB.toggleLock(u)}" styleClass="px-2 py-1 rounded bg-[#FDF1ED] text-[#51443D]"/>
+                                        <h:commandLink value="Reset Pwd" action="#{userAdminMB.resetPassword(u)}" onclick="return confirm('Reset password to MocMart@123?');" styleClass="px-2 py-1 rounded bg-amber-100 text-amber-800"/>
+                                        <h:commandLink value="Delete" action="#{userAdminMB.deleteUser(u)}" onclick="return confirm('Delete or lock this account?');" styleClass="px-2 py-1 rounded bg-red-50 text-red-700"/>
+                                    </div>
+                                </h:column>
+                            </h:dataTable>
+                        </div>
+                        <div class="p-3 flex items-center justify-between text-xs bg-[#FDF1ED]">
+                            <span>Page #{userAdminMB.page} of #{userAdminMB.totalPages}</span>
+                            <div class="flex gap-2">
+                                <h:commandButton value="Prev" action="#{userAdminMB.prevPage}" disabled="#{userAdminMB.page le 1}" styleClass="px-3 py-1 rounded border bg-white cursor-pointer"/>
+                                <h:commandButton value="Next" action="#{userAdminMB.nextPage}" disabled="#{userAdminMB.page ge userAdminMB.totalPages}" styleClass="px-3 py-1 rounded border bg-white cursor-pointer"/>
+                            </div>
+                        </div>
+                    </h:form>
+                </div>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

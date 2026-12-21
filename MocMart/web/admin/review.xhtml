@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Ratings &amp; Reviews — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Customer Ratings &amp; Reviews</h1>
+                <p class="text-sm text-[#51443D]">
+                    Average Rating: <strong><h:outputText value="#{reviewAdminMB.overallAvgRating}"><f:convertNumber maxFractionDigits="1"/></h:outputText> / 5.0</strong> ·
+                    Unreplied: <strong class="text-amber-700">#{reviewAdminMB.unrepliedCount}</strong>
+                </p>
+            </div>
+            <h:form styleClass="flex flex-wrap gap-2">
+                <h:commandLink value="All" action="#{reviewAdminMB.setFilterAndLoad('ALL')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{reviewAdminMB.filter == 'ALL' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF]'}"/>
+                <h:commandLink value="Unreplied" action="#{reviewAdminMB.setFilterAndLoad('UNREPLIED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{reviewAdminMB.filter == 'UNREPLIED' ? 'bg-amber-600 text-white' : 'bg-white border border-[#E5D7CF]'}"/>
+                <h:commandLink value="Approved" action="#{reviewAdminMB.setFilterAndLoad('APPROVED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{reviewAdminMB.filter == 'APPROVED' ? 'bg-emerald-700 text-white' : 'bg-white border border-[#E5D7CF]'}"/>
+                <h:commandLink value="Hidden / Rejected" action="#{reviewAdminMB.setFilterAndLoad('REJECTED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{reviewAdminMB.filter == 'REJECTED' ? 'bg-red-700 text-white' : 'bg-white border border-[#E5D7CF]'}"/>
+            </h:form>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Review List -->
+            <div class="lg:col-span-2 space-y-4">
+                <h:form>
+                    <h:panelGroup rendered="#{empty reviewAdminMB.reviews}">
+                        <div class="mm-card p-6 text-sm text-[#51443D]">No reviews matching this filter.</div>
+                    </h:panelGroup>
+                    <ui:repeat value="#{reviewAdminMB.reviews}" var="r">
+                        <div class="mm-card p-5 mb-4">
+                            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                                <div>
+                                    <div class="font-bold text-[#421F06]">#{r.product.productName}</div>
+                                    <div class="text-xs text-[#51443D]">
+                                        by <strong>#{r.user.displayName}</strong> · Order #{r.order.orderCode} ·
+                                        <h:outputText value="#{r.createdAt}"><f:convertDateTime pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">#{r.rating} &#9733;</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold #{r.status == 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">#{r.status}</span>
+                                </div>
+                            </div>
+                            <h:panelGroup rendered="#{not empty r.quickTags}">
+                                <div class="text-xs text-[#76593B] mb-1">Tags: #{r.quickTags}</div>
+                            </h:panelGroup>
+                            <p class="text-sm text-[#1F1B18] mb-3">#{r.comment}</p>
+
+                            <h:panelGroup rendered="#{not empty r.replyContent}">
+                                <div class="p-3 rounded-xl bg-[#FDF1ED] border border-[#E5D7CF] text-xs mb-3">
+                                    <div class="font-bold text-[#421F06]">MộcMart Reply:</div>
+                                    <div class="text-[#1F1B18] mt-0.5">#{r.replyContent}</div>
+                                </div>
+                            </h:panelGroup>
+
+                            <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                                <h:commandLink value="Reply / Edit Reply" action="#{reviewAdminMB.selectForReply(r)}" styleClass="px-3 py-1 rounded-lg bg-[#002D30] text-white"/>
+                                <h:commandLink value="Approve" rendered="#{r.status != 'APPROVED'}" action="#{reviewAdminMB.toggleStatus(r, 'APPROVED')}" styleClass="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800"/>
+                                <h:commandLink value="Hide / Reject" rendered="#{r.status == 'APPROVED'}" action="#{reviewAdminMB.toggleStatus(r, 'REJECTED')}" styleClass="px-3 py-1 rounded-lg bg-amber-100 text-amber-800"/>
+                                <h:commandLink value="Delete" rendered="#{authMB.admin}" action="#{reviewAdminMB.deleteReview(r)}" onclick="return confirm('Delete this review permanently?');" styleClass="px-3 py-1 rounded-lg bg-red-50 text-red-700"/>
+                            </div>
+                        </div>
+                    </ui:repeat>
+                </h:form>
+            </div>
+
+            <!-- Reply Composer & Quick Templates -->
+            <div class="space-y-5">
+                <div class="mm-card p-5">
+                    <h2 class="text-base font-bold text-[#421F06] mb-3">Reply to Review</h2>
+                    <h:panelGroup rendered="#{empty reviewAdminMB.selectedReview}">
+                        <p class="text-xs text-[#51443D]">Click "Reply / Edit Reply" on any review to compose an official store response.</p>
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{not empty reviewAdminMB.selectedReview}">
+                        <h:form styleClass="space-y-3">
+                            <div class="text-xs p-2.5 rounded-lg bg-[#FDF1ED]">
+                                Replying to <strong>#{reviewAdminMB.selectedReview.user.displayName}</strong> on <strong>#{reviewAdminMB.selectedReview.product.productName}</strong>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-[#51443D] mb-1">Apply Quick Template</label>
+                                <div class="flex gap-2">
+                                    <h:selectOneMenu value="#{reviewAdminMB.selectedTemplateId}" styleClass="flex-1 rounded-xl border-[#E5D7CF] text-xs">
+                                        <f:selectItem itemValue="#{null}" itemLabel="-- Choose template --"/>
+                                        <f:selectItems value="#{reviewAdminMB.templates}" var="t" itemValue="#{t.templateId}" itemLabel="#{t.title}"/>
+                                    </h:selectOneMenu>
+                                    <h:commandButton value="Insert" action="#{reviewAdminMB.applyTemplate}" styleClass="px-3 py-1.5 rounded-xl bg-[#FED6B0] text-[#421F06] text-xs font-bold cursor-pointer"/>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-[#51443D] mb-1">Reply Content *</label>
+                                <h:inputTextarea value="#{reviewAdminMB.replyText}" rows="4" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                            </div>
+                            <h:commandButton value="Post Official Reply" action="#{reviewAdminMB.saveReply}" styleClass="w-full mm-btn-primary py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                        </h:form>
+                    </h:panelGroup>
+                </div>
+
+                <h:panelGroup rendered="#{authMB.admin}">
+                    <div class="mm-card p-5">
+                        <h2 class="text-base font-bold text-[#421F06] mb-3">Add Quick Reply Template</h2>
+                        <h:form styleClass="space-y-3">
+                            <h:inputText value="#{reviewAdminMB.newTemplate.title}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Template title (e.g., Thank You 5-Star)"/>
+                            <h:inputTextarea value="#{reviewAdminMB.newTemplate.content}" rows="3" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Template message body..."/>
+                            <h:commandButton value="Save Template" action="#{reviewAdminMB.saveTemplate}" styleClass="mm-btn-teal px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"/>
+                        </h:form>
+                    </div>
+                </h:panelGroup>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

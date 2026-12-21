@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:a="jakarta.faces.passthrough">
+<ui:composition template="/WEB-INF/adminTemplate.xhtml">
+    <ui:define name="title">Orders — MộcMart Admin</ui:define>
+    <ui:define name="content">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#421F06]">Orders Fulfillment</h1>
+                <p class="text-sm text-[#51443D]">Process customer orders, cancellations, returns, and refunds.</p>
+            </div>
+            <h:panelGroup rendered="#{authMB.admin}">
+                <a href="#{request.contextPath}/admin/export-excel?type=orders" class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export Excel</a>
+            </h:panelGroup>
+        </div>
+
+        <!-- Status Tabs -->
+        <h:panelGroup id="orderStatusTabs" layout="block" styleClass="flex flex-wrap gap-2 mb-4">
+        <h:form id="orderStatusForm">
+            <h:commandLink action="#{orderAdminMB.filterByStatus('ALL')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'ALL' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF] text-[#51443D]'}">
+                All (#{orderAdminMB.countByStatus('ALL')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('PENDING')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'PENDING' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF] text-[#51443D]'}">
+                Pending (#{orderAdminMB.countByStatus('PENDING')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('PREPARING')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'PREPARING' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF] text-[#51443D]'}">
+                Preparing (#{orderAdminMB.countByStatus('PREPARING')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('SHIPPING')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'SHIPPING' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF] text-[#51443D]'}">
+                Shipping (#{orderAdminMB.countByStatus('SHIPPING')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('DELIVERED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'DELIVERED' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF] text-[#51443D]'}">
+                Delivered (#{orderAdminMB.countByStatus('DELIVERED')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('COMPLETED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'COMPLETED' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF] text-[#51443D]'}">
+                Completed (#{orderAdminMB.countByStatus('COMPLETED')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('REJECTED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'REJECTED' ? 'bg-[#BA1A1A] text-white' : 'bg-red-50 border border-red-200 text-red-800'}">
+                Rejected (#{orderAdminMB.countByStatus('REJECTED')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('CANCEL_REQUESTED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'CANCEL_REQUESTED' ? 'bg-[#BA1A1A] text-white' : 'bg-red-50 border border-red-200 text-red-800'}">
+                Cancel Req (#{orderAdminMB.countByStatus('CANCEL_REQUESTED')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('REFUSE_REQUESTED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'REFUSE_REQUESTED' ? 'bg-[#BA1A1A] text-white' : 'bg-red-50 border border-red-200 text-red-800'}">
+                Return Req (#{orderAdminMB.countByStatus('REFUSE_REQUESTED')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('REFUND_PENDING')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'REFUND_PENDING' ? 'bg-[#BA1A1A] text-white' : 'bg-red-50 border border-red-200 text-red-800'}">
+                Refund Pending (#{orderAdminMB.countByStatus('REFUND_PENDING')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('CANCELLED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'CANCELLED' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF] text-[#51443D]'}">
+                Cancelled (#{orderAdminMB.countByStatus('CANCELLED')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+            <h:commandLink action="#{orderAdminMB.filterByStatus('RETURNED')}" styleClass="px-3.5 py-1.5 rounded-full text-xs font-bold #{orderAdminMB.statusFilter == 'RETURNED' ? 'bg-[#421F06] text-white' : 'bg-white border border-[#E5D7CF] text-[#51443D]'}">
+                Returned (#{orderAdminMB.countByStatus('RETURNED')})
+                <f:ajax execute="@this" render=":orderStatusTabs :orderResults"/>
+            </h:commandLink>
+        </h:form>
+        </h:panelGroup>
+
+        <h:panelGroup id="orderResults" layout="block">
+        <div class="mm-card p-4 mb-5">
+            <h:form id="orderSearchForm" styleClass="flex gap-3">
+                <h:inputText value="#{orderAdminMB.keyword}" styleClass="flex-1 rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Search by order code, customer name, or phone..."/>
+                <h:commandButton value="Search" action="#{orderAdminMB.search}" styleClass="mm-btn-primary px-5 py-2 rounded-xl text-sm font-semibold cursor-pointer">
+                    <f:ajax execute="@form" render=":orderResults :adminMessages"/>
+                </h:commandButton>
+            </h:form>
+        </div>
+
+        <div class="mm-card overflow-hidden">
+            <h:form id="orderRowsForm">
+                <div class="overflow-x-auto">
+                    <h:dataTable value="#{orderAdminMB.pagedOrders}" var="o" styleClass="w-full text-sm text-left"
+                                 headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
+                                 rowClasses="border-b border-[#F3DFD5] hover:bg-[#FFF8F5]">
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Order</div></f:facet>
+                            <div class="p-3">
+                                <div class="font-bold text-[#421F06]">#{o.orderCode}</div>
+                                <div class="text-xs text-[#51443D]">
+                                    <h:outputText value="#{o.dateOfPurchase}"><f:convertDateTime pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                                </div>
+                            </div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Customer</div></f:facet>
+                            <div class="p-3">
+                                <div class="font-semibold">#{o.user.displayName}</div>
+                                <div class="text-xs text-[#51443D]">#{o.receiverPhone}</div>
+                            </div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Payment</div></f:facet>
+                            <div class="p-3">
+                                <div class="font-medium">#{o.paymentMethod}</div>
+                                <span class="text-xs font-bold #{o.paymentStatus == 'PAID' ? 'text-emerald-700' : (o.paymentStatus == 'REFUND_PENDING' ? 'text-red-700' : 'text-[#76593B]')}">#{o.paymentStatus}</span>
+                            </div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Total</div></f:facet>
+                            <div class="p-3 font-bold text-[#421F06]">#{orderAdminMB.formatVnd(o.amount)}</div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Status</div></f:facet>
+                            <div class="p-3">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#FED6B0] text-[#421F06]">#{o.status}</span>
+                            </div>
+                        </h:column>
+                        <h:column>
+                            <f:facet name="header"><div class="p-3">Action</div></f:facet>
+                            <div class="p-3">
+                                <h:link outcome="/admin/orderDetail.xhtml" value="Manage &#8594;" styleClass="px-3 py-1.5 rounded-lg bg-[#002D30] text-white text-xs font-semibold">
+                                    <f:param name="id" value="#{o.orderId}"/>
+                                </h:link>
+                            </div>
+                        </h:column>
+                    </h:dataTable>
+                </div>
+
+                <div class="p-4 flex items-center justify-between text-xs text-[#51443D] bg-[#FDF1ED]">
+                    <span>Page #{orderAdminMB.page} of #{orderAdminMB.totalPages}</span>
+                    <div class="flex gap-2">
+                        <h:commandButton value="Previous" action="#{orderAdminMB.prevPage}" disabled="#{orderAdminMB.page le 1}" styleClass="px-3 py-1.5 rounded-lg border border-[#E5D7CF] bg-white cursor-pointer">
+                            <f:ajax execute="@this" render=":orderResults"/>
+                        </h:commandButton>
+                        <h:commandButton value="Next" action="#{orderAdminMB.nextPage}" disabled="#{orderAdminMB.page ge orderAdminMB.totalPages}" styleClass="px-3 py-1.5 rounded-lg border border-[#E5D7CF] bg-white cursor-pointer">
+                            <f:ajax execute="@this" render=":orderResults"/>
+                        </h:commandButton>
+                    </div>
+                </div>
+            </h:form>
+        </div>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>
+</html>
