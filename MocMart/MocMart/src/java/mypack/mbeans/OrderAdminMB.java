@@ -10,6 +10,8 @@ import jakarta.inject.Named;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import mypack.ebeans.Order;
 import mypack.ebeans.OrderDetail;
 import mypack.ebeans.StaffActionLog;
@@ -29,6 +31,7 @@ public class OrderAdminMB implements Serializable {
     private String keyword;
     private int page = 1;
     private final int pageSize = 10;
+    private String reportPeriod = "30D";
 
     // Detail page
     private Order selectedOrder;
@@ -49,6 +52,7 @@ public class OrderAdminMB implements Serializable {
 
     public void search() {
         orders = orderFacade.searchOrders(statusFilter, keyword);
+        orders.removeIf(order -> !matchesReportPeriod(order));
         page = 1;
     }
 
@@ -116,6 +120,49 @@ public class OrderAdminMB implements Serializable {
             return all.stream().filter(o -> "REFUND_PENDING".equals(o.getPaymentStatus())).count();
         }
         return all.stream().filter(o -> st.equals(o.getStatus())).count();
+    }
+
+    public String getReportPeriod() { return reportPeriod; }
+    public void setReportPeriod(String reportPeriod) { this.reportPeriod = reportPeriod; }
+
+    private boolean matchesReportPeriod(Order order) {
+            if ("ALL".equals(reportPeriod)) return true;
+            if (order.getDateOfPurchase() == null) return false;
+            LocalDate date = order.getDateOfPurchase().toInstant()
+                    .atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate();
+            LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+            if ("TODAY".equals(reportPeriod)) return date.equals(today);
+            if ("7D".equals(reportPeriod)) return !date.isBefore(today.minusDays(6));
+            if ("30D".equals(reportPeriod)) return !date.isBefore(today.minusDays(29));
+            if ("MONTH".equals(reportPeriod)) return date.getYear() == today.getYear() && date.getMonthValue() == today.getMonthValue();
+            if ("YEAR".equals(reportPeriod)) return date.getYear() == today.getYear();
+            return true;
+    }
+
+    public long getPeriodOrderCount() {
+            return orderFacade.findAll().stream().filter(this::matchesReportPeriod).count();
+    }
+
+    public BigDecimal getPeriodRevenue() {
+            return orderFacade.findAll().stream().filter(this::matchesReportPeriod)
+                    .filter(o -> "DELIVERED".equals(o.getStatus()) || "COMPLETED".equals(o.getStatus()))
+                    .map(o -> o.getAmount() == null ? BigDecimal.ZERO : o.getAmount())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public long getPeriodCompletedCount() {
+            return orderFacade.findAll().stream().filter(this::matchesReportPeriod)
+                    .filter(o -> "DELIVERED".equals(o.getStatus()) || "COMPLETED".equals(o.getStatus()))
+                    .count();
+    }
+
+    public long getPeriodRefundRequestCount() {
+            return orderFacade.findAll().stream().filter(this::matchesReportPeriod)
+                    .filter(o -> "REFUND_PENDING".equals(o.getPaymentStatus())
+                            || "CANCEL_REQUESTED".equals(o.getStatus())
+                            || "REFUSE_REQUESTED".equals(o.getStatus())
+                            || "REFUND_PENDING".equals(o.getStatus()))
+                    .count();
     }
 
     public void updateStatus(Integer orderId, String newStatus) {

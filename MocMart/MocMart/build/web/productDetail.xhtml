@@ -66,10 +66,11 @@
                     </div>
                     <h:form styleClass="mm-detail-actions flex flex-wrap items-center gap-3 pt-2">
                         <h:inputText value="#{storeMB.detailQty}" a:type="number" a:min="1" a:step="1"
-                                     styleClass="mm-detail-quantity w-20 rounded border-[#D6C3B9] text-center font-bold"/>
-                        <h:commandButton value="Add to Cart" disabled="#{storeMB.detailProduct.outOfStock}"
+                                     disabled="#{storeMB.detailProduct.outOfStock}"
+                                     styleClass="mm-detail-quantity w-20 rounded border-[#D6C3B9] text-center font-bold #{storeMB.detailProduct.outOfStock ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : ''}"/>
+                        <h:commandButton value="#{storeMB.detailProduct.outOfStock ? 'Out of Stock' : 'Add to Cart'}" disabled="#{storeMB.detailProduct.outOfStock}"
                                          action="#{cartMB.addToCart(storeMB.detailProduct.productId, storeMB.detailQty)}"
-                                         styleClass="mm-detail-add px-6 py-3 rounded mm-btn-primary text-sm font-bold cursor-pointer">
+                                         styleClass="mm-detail-add px-6 py-3 rounded text-sm font-bold #{storeMB.detailProduct.outOfStock ? 'bg-slate-200 text-slate-500 border border-slate-200 cursor-not-allowed' : 'mm-btn-primary cursor-pointer'}">
                             <f:ajax execute="@form" render=":globalMessages :cartCount"/>
                         </h:commandButton>
                         <h:commandButton value="Compare" action="#{compareMB.addToCompare(storeMB.detailProduct.productId)}"

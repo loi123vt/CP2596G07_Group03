@@ -9,10 +9,16 @@ import jakarta.inject.Named;
 import java.io.Serializable;
 import java.util.List;
 import java.util.Locale;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.HashSet;
+import java.util.Set;
+import mypack.ebeans.Product;
 import mypack.ebeans.Brand;
 import mypack.ebeans.Category;
 import mypack.sbeans.BrandFacadeLocal;
 import mypack.sbeans.CategoryFacadeLocal;
+import mypack.sbeans.ProductFacadeLocal;
 
 @Named("catalogAdminMB")
 @ViewScoped
@@ -21,6 +27,7 @@ public class CatalogAdminMB implements Serializable {
 
     @EJB private BrandFacadeLocal brandFacade;
     @EJB private CategoryFacadeLocal categoryFacade;
+    @EJB private ProductFacadeLocal productFacade;
 
     private List<Brand> brands;
     private List<Category> categories;
@@ -29,6 +36,7 @@ public class CatalogAdminMB implements Serializable {
     private Category formCategory = new Category();
     private String searchBrand;
     private String searchCategory;
+    private String reportPeriod = "30D";
 
     @PostConstruct
     public void init() {
@@ -48,7 +56,93 @@ public class CatalogAdminMB implements Serializable {
         }
     }
 
-    public void editBrand(Brand b) { formBrand = b; }
+    public String getReportPeriod() { return reportPeriod; }
+    public void setReportPeriod(String reportPeriod) { this.reportPeriod = reportPeriod; }
+
+    public long getPeriodBrandCount() {
+        Set<Integer> ids = new HashSet<>();
+        for (Product product : productFacade.findAll()) {
+            if (matchesReportPeriod(product) && product.getBrand() != null) {
+                ids.add(product.getBrand().getBrandId());
+            }
+        }
+        return "ALL".equals(reportPeriod) ? (brands == null ? 0 : brands.size()) : ids.size();
+    }
+
+    public long getPeriodCategoryCount() {
+        Set<Integer> ids = new HashSet<>();
+        for (Product product : productFacade.findAll()) {
+            if (matchesReportPeriod(product) && product.getCategory() != null) {
+                ids.add(product.getCategory().getCategoryId());
+            }
+        }
+        return "ALL".equals(reportPeriod) ? (categories == null ? 0 : categories.size()) : ids.size();
+    }
+
+    public long getPeriodBrandProductCount() {
+        return productFacade.findAll().stream()
+                .filter(this::matchesReportPeriod)
+                .count();
+    }
+
+    public long getPeriodCategoryProductCount() {
+        return productFacade.findAll().stream()
+                .filter(this::matchesReportPeriod)
+                .count();
+    }
+
+    public String getTopBrandName() {
+        if (brands == null) return "—";
+        Brand top = null;
+        long topCount = -1;
+        for (Brand brand : brands) {
+            long count = productFacade.findAll().stream()
+                    .filter(p -> p.getBrand() != null && p.getBrand().getBrandId().equals(brand.getBrandId()))
+                    .filter(this::matchesReportPeriod)
+                    .count();
+            if (count > topCount) {
+                top = brand;
+                topCount = count;
+            }
+        }
+        return topCount > 0 && top != null ? top.getBrandName() : "—";
+    }
+
+    public String getTopCategoryName() {
+        if (categories == null) return "—";
+        Category top = null;
+        long topCount = -1;
+        for (Category category : categories) {
+            long count = productFacade.findAll().stream()
+                    .filter(p -> p.getCategory() != null && p.getCategory().getCategoryId().equals(category.getCategoryId()))
+                    .filter(this::matchesReportPeriod)
+                    .count();
+            if (count > topCount) {
+                top = category;
+                topCount = count;
+            }
+        }
+        return topCount > 0 && top != null ? top.getCategoryName() : "—";
+    }
+
+    private boolean matchesReportPeriod(Product product) {
+        if ("ALL".equals(reportPeriod)) return true;
+        if (product.getCreatedAt() == null) return false;
+        LocalDate created = product.getCreatedAt().toInstant().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate();
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        if ("TODAY".equals(reportPeriod)) return created.equals(today);
+        if ("7D".equals(reportPeriod)) return !created.isBefore(today.minusDays(6));
+        if ("30D".equals(reportPeriod)) return !created.isBefore(today.minusDays(29));
+        if ("MONTH".equals(reportPeriod)) return created.getYear() == today.getYear() && created.getMonthValue() == today.getMonthValue();
+        if ("YEAR".equals(reportPeriod)) return created.getYear() == today.getYear();
+        return true;
+    }
+
+    public void editBrand(Brand b) {
+        formBrand = new Brand();
+        formBrand.setBrandId(b.getBrandId());
+        formBrand.setBrandName(b.getBrandName());
+    }
     public void resetBrand() { formBrand = new Brand(); }
 
     public void saveBrand() {
@@ -59,6 +153,14 @@ public class CatalogAdminMB implements Serializable {
         }
         Brand dup = brandFacade.findByNameExcluding(formBrand.getBrandName().trim(), formBrand.getBrandId());
         if (dup != null) {
+            if (formBrand.getBrandId() != null) {
+                Brand original = brandFacade.find(formBrand.getBrandId());
+                if (original != null) {
+                    formBrand = new Brand();
+                    formBrand.setBrandId(original.getBrandId());
+                    formBrand.setBrandName(original.getBrandName());
+                }
+            }
             fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Brand name already exists.", null));
             return;
         }
@@ -83,7 +185,11 @@ public class CatalogAdminMB implements Serializable {
 
     public long countBrandProducts(Integer brandId) { return brandFacade.countProducts(brandId); }
 
-    public void editCategory(Category c) { formCategory = c; }
+    public void editCategory(Category c) {
+        formCategory = new Category();
+        formCategory.setCategoryId(c.getCategoryId());
+        formCategory.setCategoryName(c.getCategoryName());
+    }
     public void resetCategory() { formCategory = new Category(); }
 
     public void saveCategory() {
@@ -94,6 +200,14 @@ public class CatalogAdminMB implements Serializable {
         }
         Category dup = categoryFacade.findByNameExcluding(formCategory.getCategoryName().trim(), formCategory.getCategoryId());
         if (dup != null) {
+            if (formCategory.getCategoryId() != null) {
+                Category original = categoryFacade.find(formCategory.getCategoryId());
+                if (original != null) {
+                    formCategory = new Category();
+                    formCategory.setCategoryId(original.getCategoryId());
+                    formCategory.setCategoryName(original.getCategoryName());
+                }
+            }
             fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Category name already exists.", null));
             return;
         }

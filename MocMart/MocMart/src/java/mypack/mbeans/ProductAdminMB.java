@@ -38,6 +38,7 @@ public class ProductAdminMB implements Serializable {
     private Integer filterCategoryId;
     private Integer filterBrandId;
     private String stockFilter;
+    private String reportPeriod = "30D";
     private int page = 1;
     private final int pageSize = 10;
 
@@ -59,7 +60,7 @@ public class ProductAdminMB implements Serializable {
             try {
                 Product p = productFacade.find(Integer.valueOf(idParam));
                 if (p != null) {
-                    formProduct = p;
+                    formProduct = copyProduct(p);
                     selectedCategoryId = (p.getCategory() != null) ? p.getCategory().getCategoryId() : null;
                     selectedBrandId = (p.getBrand() != null) ? p.getBrand().getBrandId() : null;
                 }
@@ -69,6 +70,27 @@ public class ProductAdminMB implements Serializable {
         if (formProduct.getQuantity() == null) formProduct.setQuantity(0);
         if (formProduct.getUnitCost() == null) formProduct.setUnitCost(BigDecimal.ZERO);
         search();
+    }
+
+    private Product copyProduct(Product source) {
+        Product copy = new Product();
+        copy.setProductId(source.getProductId());
+        copy.setCategory(source.getCategory());
+        copy.setBrand(source.getBrand());
+        copy.setProductName(source.getProductName());
+        copy.setUnit(source.getUnit());
+        copy.setQuantity(source.getQuantity());
+        copy.setUnitCost(source.getUnitCost());
+        copy.setTotalAmount(source.getTotalAmount());
+        copy.setDescription(source.getDescription());
+        copy.setImageUrl(source.getImageUrl());
+        copy.setActive(source.getActive());
+        copy.setCreatedAt(source.getCreatedAt());
+        copy.setPromoType(source.getPromoType());
+        copy.setDiscountPercent(source.getDiscountPercent());
+        copy.setPromoStart(source.getPromoStart());
+        copy.setPromoEnd(source.getPromoEnd());
+        return copy;
     }
 
     public void search() {
@@ -90,6 +112,34 @@ public class ProductAdminMB implements Serializable {
 
     public void nextPage() { if (page < getTotalPages()) page++; }
     public void prevPage() { if (page > 1) page--; }
+
+    public String getReportPeriod() { return reportPeriod; }
+    public void setReportPeriod(String reportPeriod) { this.reportPeriod = reportPeriod; }
+
+    public long getPeriodProductCount() {
+        if (products == null) return 0;
+        return products.stream().filter(this::matchesReportPeriod).count();
+    }
+
+    public long getPeriodInventoryUnits() {
+        if (products == null) return 0;
+        return products.stream().filter(this::matchesReportPeriod)
+                .mapToLong(Product::getQuantity).sum();
+    }
+
+    private boolean matchesReportPeriod(Product product) {
+        if ("ALL".equals(reportPeriod)) return true;
+        if (product.getCreatedAt() == null) return false;
+        LocalDate created = product.getCreatedAt().toInstant()
+                .atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate();
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        if ("TODAY".equals(reportPeriod)) return created.equals(today);
+        if ("7D".equals(reportPeriod)) return !created.isBefore(today.minusDays(6));
+        if ("30D".equals(reportPeriod)) return !created.isBefore(today.minusDays(29));
+        if ("MONTH".equals(reportPeriod)) return created.getYear() == today.getYear() && created.getMonthValue() == today.getMonthValue();
+        if ("YEAR".equals(reportPeriod)) return created.getYear() == today.getYear();
+        return true;
+    }
 
     public long getLowStockCount() {
         return products == null ? 0 : products.stream().filter(Product::isLowStock).count();
@@ -151,6 +201,14 @@ public class ProductAdminMB implements Serializable {
             }
             Product duplicate = productFacade.findByNameExcluding(productName, formProduct.getProductId());
             if (duplicate != null) {
+                if (formProduct.getProductId() != null) {
+                    Product original = productFacade.find(formProduct.getProductId());
+                    if (original != null) {
+                        formProduct = copyProduct(original);
+                        selectedCategoryId = original.getCategory() != null ? original.getCategory().getCategoryId() : null;
+                        selectedBrandId = original.getBrand() != null ? original.getBrand().getBrandId() : null;
+                    }
+                }
                 fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
                         "A product with this name already exists (names are case-insensitive).", null));
                 return null;

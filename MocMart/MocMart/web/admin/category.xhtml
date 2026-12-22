@@ -15,6 +15,24 @@
             <a href="#{request.contextPath}/admin/export-excel?type=categories" class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export Excel</a>
         </div>
 
+        <h:form styleClass="mm-card p-4 mb-5 flex flex-wrap items-end gap-3">
+            <div>
+                <label class="block text-xs font-bold text-[#51443D] mb-1">Reporting Period</label>
+                <h:selectOneMenu value="#{catalogAdminMB.reportPeriod}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                    <f:selectItem itemValue="TODAY" itemLabel="Today"/><f:selectItem itemValue="7D" itemLabel="Last 7 days"/>
+                    <f:selectItem itemValue="30D" itemLabel="Last 30 days"/><f:selectItem itemValue="MONTH" itemLabel="This month"/>
+                    <f:selectItem itemValue="YEAR" itemLabel="This year"/><f:selectItem itemValue="ALL" itemLabel="All time"/>
+                </h:selectOneMenu>
+            </div>
+            <h:commandButton value="Apply Period" action="#{catalogAdminMB.loadAll}" styleClass="mm-btn-primary px-4 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+        </h:form>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+            <div class="mm-card p-5"><div class="text-xs font-bold uppercase text-[#76593B]">Total Categories</div><div class="text-2xl font-bold text-[#421F06] mt-2">#{catalogAdminMB.periodCategoryCount}</div></div>
+            <div class="mm-card p-5"><div class="text-xs font-bold uppercase text-[#76593B]">Linked Products</div><div class="text-2xl font-bold text-[#1F1B18] mt-2">#{catalogAdminMB.periodCategoryProductCount}</div></div>
+            <div class="mm-card p-5"><div class="text-xs font-bold uppercase text-[#76593B]">Top Category</div><div class="text-sm font-bold text-[#421F06] mt-3">#{catalogAdminMB.topCategoryName}</div></div>
+            <div class="mm-card p-5"><div class="text-xs font-bold uppercase text-[#76593B]">Reporting Period</div><div class="text-sm font-bold text-[#1F1B18] mt-3">#{catalogAdminMB.reportPeriod}</div></div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <h:panelGroup id="categoryEditor" layout="block" styleClass="mm-card p-5 h-fit">
                 <h2 class="text-base font-bold text-[#421F06] mb-3">#{empty catalogAdminMB.formCategory.categoryId ? 'Create Category' : 'Edit Category'}</h2>
