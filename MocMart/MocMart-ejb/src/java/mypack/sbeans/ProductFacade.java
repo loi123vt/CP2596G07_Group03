@@ -1,20 +1,28 @@
 package mypack.sbeans;
 
 import jakarta.ejb.Stateless;
+import jakarta.ejb.EJB;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 import mypack.ebeans.Product;
+import mypack.ebeans.ProductPromotion;
 
 @Stateless
 public class ProductFacade extends AbstractFacade<Product> implements ProductFacadeLocal {
     @PersistenceContext(unitName = "MocMart-ejbPU")
     private EntityManager em;
+
+    @EJB
+    private ProductPromotionFacadeLocal promotionFacade;
 
     @Override
     protected EntityManager getEntityManager() { return em; }
@@ -22,9 +30,30 @@ public class ProductFacade extends AbstractFacade<Product> implements ProductFac
     public ProductFacade() { super(Product.class); }
 
     @Override
+    public void createWithPromotion(Product product, String promoType, Integer discountPercent,
+                                    LocalDate promoStart, LocalDate promoEnd) {
+        em.persist(product);
+        em.flush();
+        promotionFacade.addCampaign(product.getProductId(), promoType, discountPercent, promoStart, promoEnd);
+    }
+
+    @Override
+    public Product find(Object id) {
+        Product product = em.find(Product.class, id);
+        if (product != null) attachCurrentPromotions(List.of(product));
+        return product;
+    }
+
+    @Override
+    public List<Product> findAll() {
+        return attachCurrentPromotions(super.findAll());
+    }
+
+    @Override
     public List<Product> findActiveProducts() {
-        return em.createQuery("SELECT p FROM Product p WHERE p.active = true ORDER BY p.productId DESC", Product.class)
-                .getResultList();
+        return attachCurrentPromotions(em.createQuery(
+                "SELECT p FROM Product p WHERE p.active = true ORDER BY p.productId DESC", Product.class)
+                .getResultList());
     }
 
     @Override
@@ -42,7 +71,9 @@ public class ProductFacade extends AbstractFacade<Product> implements ProductFac
                 .setParameter("name", name.trim().toLowerCase(Locale.ROOT));
         if (productId != null) query.setParameter("productId", productId);
         List<Product> matches = query.setMaxResults(1).getResultList();
-        return matches.isEmpty() ? null : matches.get(0);
+        if (matches.isEmpty()) return null;
+        attachCurrentPromotions(matches);
+        return matches.get(0);
     }
 
     @Override
@@ -64,7 +95,7 @@ public class ProductFacade extends AbstractFacade<Product> implements ProductFac
         if (categoryId != null && categoryId > 0) q.setParameter("cid", categoryId);
         if (brandId != null && brandId > 0) q.setParameter("bid", brandId);
 
-        List<Product> results = q.getResultList();
+        List<Product> results = attachCurrentPromotions(q.getResultList());
 
         if (priceRange != null && !priceRange.isBlank()) {
             results = results.stream().filter(p -> {
@@ -108,22 +139,42 @@ public class ProductFacade extends AbstractFacade<Product> implements ProductFac
         if (categoryId != null && categoryId > 0) q.setParameter("cid", categoryId);
         if (brandId != null && brandId > 0) q.setParameter("bid", brandId);
         if (active != null) q.setParameter("active", active);
-        return q.getResultList();
+        return attachCurrentPromotions(q.getResultList());
     }
 
     @Override
     public List<Product> findLowStockProducts() {
-        return em.createQuery("SELECT p FROM Product p WHERE p.active = true AND p.quantity <= 10 ORDER BY p.quantity ASC", Product.class)
-                .getResultList();
+        return attachCurrentPromotions(em.createQuery(
+                "SELECT p FROM Product p WHERE p.active = true AND p.quantity <= 10 ORDER BY p.quantity ASC", Product.class)
+                .getResultList());
     }
 
     @Override
     public List<Product> findRelatedProducts(Integer categoryId, Integer excludeProductId, int limit) {
-        return em.createQuery("SELECT p FROM Product p WHERE p.active = true AND p.category.categoryId = :cid AND p.productId <> :pid ORDER BY p.productId DESC", Product.class)
+        return attachCurrentPromotions(em.createQuery(
+                "SELECT p FROM Product p WHERE p.active = true AND p.category.categoryId = :cid AND p.productId <> :pid ORDER BY p.productId DESC", Product.class)
                 .setParameter("cid", categoryId)
                 .setParameter("pid", excludeProductId)
                 .setMaxResults(limit)
-                .getResultList();
+                .getResultList());
+    }
+
+    private List<Product> attachCurrentPromotions(List<Product> products) {
+        if (products == null || products.isEmpty()) return products;
+        List<Integer> ids = products.stream().map(Product::getProductId).collect(Collectors.toList());
+        Map<Integer, ProductPromotion> promotionsByProduct = new HashMap<>();
+        for (int from = 0; from < ids.size(); from += 1000) {
+            List<Integer> batch = ids.subList(from, Math.min(from + 1000, ids.size()));
+            for (ProductPromotion promotion : promotionFacade.findCurrentForProducts(batch)) {
+                if (promotion.getProduct() != null) {
+                    promotionsByProduct.putIfAbsent(promotion.getProduct().getProductId(), promotion);
+                }
+            }
+        }
+        for (Product product : products) {
+            product.setCurrentPromotion(promotionsByProduct.get(product.getProductId()));
+        }
+        return products;
     }
 
     @Override
@@ -139,10 +190,21 @@ public class ProductFacade extends AbstractFacade<Product> implements ProductFac
     public void deleteProductCleanly(Integer productId) {
         em.createQuery("DELETE FROM Wishlist w WHERE w.product.productId = :pid")
                 .setParameter("pid", productId).executeUpdate();
+        em.createQuery("DELETE FROM ProductPromotion pp WHERE pp.product.productId = :pid")
+                .setParameter("pid", productId).executeUpdate();
         Product p = em.find(Product.class, productId);
         if (p != null) {
             em.remove(p);
         }
+    }
+
+    @Override
+    public void remove(Product product) {
+        if (product != null && product.getProductId() != null) {
+            em.createQuery("DELETE FROM ProductPromotion pp WHERE pp.product.productId = :pid")
+                    .setParameter("pid", product.getProductId()).executeUpdate();
+        }
+        super.remove(product);
     }
 
     @Override

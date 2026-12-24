@@ -12,13 +12,16 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import mypack.ebeans.Brand;
 import mypack.ebeans.Category;
 import mypack.ebeans.Product;
+import mypack.ebeans.ProductPromotion;
 import mypack.sbeans.BrandFacadeLocal;
 import mypack.sbeans.CategoryFacadeLocal;
 import mypack.sbeans.ProductFacadeLocal;
+import mypack.sbeans.ProductPromotionFacadeLocal;
 import mypack.utils.SecurityUtil;
 
 @Named("productAdminMB")
@@ -29,6 +32,7 @@ public class ProductAdminMB implements Serializable {
     @EJB private ProductFacadeLocal productFacade;
     @EJB private CategoryFacadeLocal categoryFacade;
     @EJB private BrandFacadeLocal brandFacade;
+    @EJB private ProductPromotionFacadeLocal promotionFacade;
 
     private List<Product> products;
     private List<Category> categories;
@@ -50,19 +54,28 @@ public class ProductAdminMB implements Serializable {
     // Quick-add Brand / Category triggered when AI Auto-Fill returns brandId=null or categoryId=null
     private String quickBrandName;
     private String quickCategoryName;
+    private List<ProductPromotion> campaigns = List.of();
+    private String campaignType = "DISCOUNT";
+    private Integer campaignDiscountPercent;
+    private String campaignStart;
+    private String campaignEnd;
+    private String campaignError;
 
     @PostConstruct
     public void init() {
         categories = categoryFacade.findAll();
         brands = brandFacade.findAll();
+        campaignType = "NONE";
         String idParam = FacesContext.getCurrentInstance().getExternalContext().getRequestParameterMap().get("id");
         if (idParam != null && !idParam.isBlank()) {
             try {
                 Product p = productFacade.find(Integer.valueOf(idParam));
                 if (p != null) {
+                    campaignType = "DISCOUNT";
                     formProduct = copyProduct(p);
                     selectedCategoryId = (p.getCategory() != null) ? p.getCategory().getCategoryId() : null;
                     selectedBrandId = (p.getBrand() != null) ? p.getBrand().getBrandId() : null;
+                    campaigns = promotionFacade.findByProductId(p.getProductId());
                 }
             } catch (NumberFormatException ignored) {}
         }
@@ -86,10 +99,6 @@ public class ProductAdminMB implements Serializable {
         copy.setImageUrl(source.getImageUrl());
         copy.setActive(source.getActive());
         copy.setCreatedAt(source.getCreatedAt());
-        copy.setPromoType(source.getPromoType());
-        copy.setDiscountPercent(source.getDiscountPercent());
-        copy.setPromoStart(source.getPromoStart());
-        copy.setPromoEnd(source.getPromoEnd());
         return copy;
     }
 
@@ -228,40 +237,12 @@ public class ProductAdminMB implements Serializable {
             formProduct.setCategory(cat);
             formProduct.setBrand(br);
 
-            String promoType = formProduct.getPromoType();
-            if (promoType == null || "NONE".equals(promoType) || promoType.isBlank()) {
-                formProduct.setPromoType(null);
-                formProduct.setDiscountPercent(null);
-                formProduct.setPromoStart(null);
-                formProduct.setPromoEnd(null);
-            } else {
-                if (!"DISCOUNT".equals(promoType) && !"BUY1GET1".equals(promoType)) {
-                    fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Invalid promotion type.", null));
+            boolean creating = formProduct.getProductId() == null;
+            if (creating && !"NONE".equals(campaignType)) {
+                String campaignValidation = validateCampaignDraft();
+                if (campaignValidation != null) {
+                    campaignError = campaignValidation;
                     return null;
-                }
-                if (formProduct.getPromoStart() == null || formProduct.getPromoEnd() == null) {
-                    fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Select both promotion start and end dates.", null));
-                    return null;
-                }
-                LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-                LocalDate startDate = toLocalDate(formProduct.getPromoStart());
-                LocalDate endDate = toLocalDate(formProduct.getPromoEnd());
-                if (startDate.isBefore(today)) {
-                    fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Promotion start date cannot be in the past.", null));
-                    return null;
-                }
-                if (endDate.isBefore(startDate)) {
-                    fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Promotion end date must be on or after the start date.", null));
-                    return null;
-                }
-                if ("DISCOUNT".equals(promoType)) {
-                    Integer discount = formProduct.getDiscountPercent();
-                    if (discount == null || discount < 1 || discount > 100) {
-                        fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Discount must be between 1% and 100%.", null));
-                        return null;
-                    }
-                } else {
-                    formProduct.setDiscountPercent(null);
                 }
             }
 
@@ -270,9 +251,13 @@ public class ProductAdminMB implements Serializable {
                 formProduct.setImageUrl(SecurityUtil.saveUploadedImage(imagePart, ctx, "products"));
             }
 
-            boolean creating = formProduct.getProductId() == null;
             if (creating) {
-                productFacade.create(formProduct);
+                if (!"NONE".equals(campaignType)) {
+                    productFacade.createWithPromotion(formProduct, campaignType,
+                            campaignDiscountPercent, LocalDate.parse(campaignStart), LocalDate.parse(campaignEnd));
+                } else {
+                    productFacade.create(formProduct);
+                }
             } else {
                 productFacade.edit(formProduct);
             }
@@ -287,14 +272,107 @@ public class ProductAdminMB implements Serializable {
         }
     }
 
-    private static LocalDate toLocalDate(java.util.Date value) {
-        if (value instanceof java.sql.Date sqlDate) return sqlDate.toLocalDate();
-        return value.toInstant().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate();
+    private String validateCampaignDraft() {
+        if (!"DISCOUNT".equals(campaignType) && !"BUY1GET1".equals(campaignType)) {
+            return "Select a valid campaign type.";
+        }
+        if (campaignStart == null || campaignStart.isBlank()
+                || campaignEnd == null || campaignEnd.isBlank()) {
+            return "Select both campaign start and end dates.";
+        }
+        try {
+            LocalDate start = LocalDate.parse(campaignStart);
+            LocalDate end = LocalDate.parse(campaignEnd);
+            if (end.isBefore(start)) {
+                return "Campaign end date must be on or after the start date.";
+            }
+            if (start.isBefore(LocalDate.parse(getMinCampaignStartDate()))) {
+                return "Campaign start date must be after all active campaigns for this product.";
+            }
+        } catch (DateTimeParseException ex) {
+            return "Enter valid campaign dates.";
+        }
+        if ("DISCOUNT".equals(campaignType)
+                && (campaignDiscountPercent == null || campaignDiscountPercent < 1 || campaignDiscountPercent > 90)) {
+            return "Discount must be between 1% and 90%.";
+        }
+        return null;
+    }
+
+    public void addCampaign() {
+        campaignError = validateCampaignDraft();
+        if (campaignError != null) return;
+        try {
+            promotionFacade.addCampaign(formProduct.getProductId(), campaignType,
+                    campaignDiscountPercent, LocalDate.parse(campaignStart), LocalDate.parse(campaignEnd));
+            campaignError = null;
+            campaignDiscountPercent = null;
+            campaignStart = null;
+            campaignEnd = null;
+            refreshCampaigns();
+            FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(
+                    FacesMessage.SEVERITY_INFO, "Campaign added successfully.", null));
+        } catch (IllegalArgumentException ex) {
+            campaignError = ex.getMessage();
+        }
+    }
+
+    public String saveCampaignStatus(ProductPromotion campaign) {
+        if (campaign == null || campaign.getPromoId() == null) {
+            campaignError = "Could not identify the selected campaign.";
+            return null;
+        }
+        boolean active = Boolean.TRUE.equals(campaign.getActive());
+        try {
+            promotionFacade.setCampaignActive(campaign.getPromoId(), active);
+            campaignError = null;
+            FacesContext facesContext = FacesContext.getCurrentInstance();
+            facesContext.getExternalContext().getFlash().setKeepMessages(true);
+            facesContext.addMessage(null, new FacesMessage(
+                    FacesMessage.SEVERITY_INFO,
+                    active ? "Campaign activated." : "Campaign deactivated.", null));
+            return "/admin/product.xhtml?faces-redirect=true";
+        } catch (IllegalArgumentException ex) {
+            campaignError = ex.getMessage();
+            refreshCampaigns();
+            return null;
+        }
+    }
+
+    private void refreshCampaigns() {
+        if (formProduct != null && formProduct.getProductId() != null) {
+            campaigns = promotionFacade.findByProductId(formProduct.getProductId());
+        }
     }
 
     public String getMinPromoDate() {
         return LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).toString();
     }
+
+    public String getMinCampaignStartDate() {
+        LocalDate nextAvailableDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        for (ProductPromotion campaign : campaigns) {
+            if (Boolean.TRUE.equals(campaign.getActive()) && campaign.getPromoEnd() != null
+                    && !campaign.getPromoEnd().isBefore(nextAvailableDate)) {
+                LocalDate afterCampaign = campaign.getPromoEnd().plusDays(1);
+                if (afterCampaign.isAfter(nextAvailableDate)) {
+                    nextAvailableDate = afterCampaign;
+                }
+            }
+        }
+        return nextAvailableDate.toString();
+    }
+
+    public List<ProductPromotion> getCampaigns() { return campaigns; }
+    public String getCampaignType() { return campaignType; }
+    public void setCampaignType(String campaignType) { this.campaignType = campaignType; }
+    public Integer getCampaignDiscountPercent() { return campaignDiscountPercent; }
+    public void setCampaignDiscountPercent(Integer campaignDiscountPercent) { this.campaignDiscountPercent = campaignDiscountPercent; }
+    public String getCampaignStart() { return campaignStart; }
+    public void setCampaignStart(String campaignStart) { this.campaignStart = campaignStart; }
+    public String getCampaignEnd() { return campaignEnd; }
+    public void setCampaignEnd(String campaignEnd) { this.campaignEnd = campaignEnd; }
+    public String getCampaignError() { return campaignError; }
 
     public void toggleActive(Product p) {
         p.setActive(!Boolean.TRUE.equals(p.getActive()));

@@ -1,12 +1,15 @@
 package mypack.sbeans;
 
 import jakarta.ejb.Local;
+import java.time.LocalDate;
 import java.util.List;
 import mypack.ebeans.Product;
 
 @Local
 public interface ProductFacadeLocal {
     void create(Product product);
+    void createWithPromotion(Product product, String promoType, Integer discountPercent,
+                             LocalDate promoStart, LocalDate promoEnd);
     void edit(Product product);
     void remove(Product product);
     Product find(Object id);

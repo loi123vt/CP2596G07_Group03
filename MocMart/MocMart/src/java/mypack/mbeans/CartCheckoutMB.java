@@ -20,6 +20,7 @@ import mypack.utils.SecurityUtil;
 @SessionScoped
 public class CartCheckoutMB implements Serializable {
     private static final long serialVersionUID = 1L;
+    private static final String CART_REFRESHED_REQUEST_KEY = CartCheckoutMB.class.getName() + ".refreshed";
 
     @EJB private ProductFacadeLocal productFacade;
     @EJB private VoucherFacadeLocal voucherFacade;
@@ -157,7 +158,10 @@ public class CartCheckoutMB implements Serializable {
             return;
         }
         Integer userId = authMB.getLoggedUser().getUserId();
-        if (cartLoaded && userId.equals(loadedCartUserId)) return;
+        if (cartLoaded && userId.equals(loadedCartUserId)) {
+            refreshCartProductsForRequest();
+            return;
+        }
 
         items.clear();
         for (ShoppingCartItem savedItem : shoppingCartItemFacade.findByUser(userId)) {
@@ -168,6 +172,27 @@ public class CartCheckoutMB implements Serializable {
         }
         loadedCartUserId = userId;
         cartLoaded = true;
+        markCartRefreshedForRequest();
+    }
+
+    private void refreshCartProductsForRequest() {
+        FacesContext fc = FacesContext.getCurrentInstance();
+        if (fc == null) return;
+        java.util.Map<String, Object> requestMap = fc.getExternalContext().getRequestMap();
+        if (Boolean.TRUE.equals(requestMap.get(CART_REFRESHED_REQUEST_KEY))) return;
+        for (CartItemDTO item : items) {
+            Product fresh = productFacade.find(item.getProduct().getProductId());
+            if (fresh != null) item.setProduct(fresh);
+        }
+        requestMap.put(CART_REFRESHED_REQUEST_KEY, Boolean.TRUE);
+        recalculateVoucher();
+    }
+
+    private void markCartRefreshedForRequest() {
+        FacesContext fc = FacesContext.getCurrentInstance();
+        if (fc != null) {
+            fc.getExternalContext().getRequestMap().put(CART_REFRESHED_REQUEST_KEY, Boolean.TRUE);
+        }
     }
 
     private void addStockLimitMessage(FacesContext context, String detail) {

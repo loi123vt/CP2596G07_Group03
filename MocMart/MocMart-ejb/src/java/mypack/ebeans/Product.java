@@ -4,9 +4,6 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.Date;
 
 @Entity
 @Table(name = "Products")
@@ -52,46 +49,34 @@ public class Product implements Serializable {
 
     @Column(name = "CreatedAt", nullable = false)
     @Temporal(TemporalType.TIMESTAMP)
-    private Date createdAt = new Date();
+    private java.util.Date createdAt = new java.util.Date();
 
-    @Column(name = "PromoType", length = 20)
-    private String promoType; // null, DISCOUNT, BUY1GET1
-
-    @Column(name = "DiscountPercent")
-    private Integer discountPercent;
-
-    @Column(name = "PromoStart")
-    @Temporal(TemporalType.DATE)
-    private Date promoStart;
-
-    @Column(name = "PromoEnd")
-    @Temporal(TemporalType.DATE)
-    private Date promoEnd;
+    @Transient
+    private ProductPromotion currentPromotion;
 
     public Product() {}
 
     public boolean isPromoCurrentlyActive() {
-        if (promoType == null || promoType.isBlank() || promoStart == null || promoEnd == null) {
-            return false;
-        }
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-        LocalDate start = new java.sql.Date(promoStart.getTime()).toLocalDate();
-        LocalDate end = new java.sql.Date(promoEnd.getTime()).toLocalDate();
-        return !today.isBefore(start) && !today.isAfter(end);
+        return currentPromotion != null;
     }
 
     public String getActivePromoType() {
-        return isPromoCurrentlyActive() ? promoType : null;
+        return currentPromotion != null ? currentPromotion.getPromoType() : null;
     }
 
     public BigDecimal getSalePrice() {
         if (unitCost == null) return BigDecimal.ZERO;
+        Integer discountPercent = getDiscountPercent();
         if ("DISCOUNT".equals(getActivePromoType()) && discountPercent != null && discountPercent > 0) {
             BigDecimal raw = unitCost.multiply(BigDecimal.valueOf(100 - discountPercent))
                     .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
             return raw.divide(BigDecimal.valueOf(1000), 0, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(1000));
         }
         return unitCost;
+    }
+
+    public Integer getDiscountPercent() {
+        return currentPromotion != null ? currentPromotion.getDiscountPercent() : null;
     }
 
     public boolean isLowStock() {
@@ -124,14 +109,8 @@ public class Product implements Serializable {
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
-    public Date getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
-    public String getPromoType() { return promoType; }
-    public void setPromoType(String promoType) { this.promoType = promoType; }
-    public Integer getDiscountPercent() { return discountPercent; }
-    public void setDiscountPercent(Integer discountPercent) { this.discountPercent = discountPercent; }
-    public Date getPromoStart() { return promoStart; }
-    public void setPromoStart(Date promoStart) { this.promoStart = promoStart; }
-    public Date getPromoEnd() { return promoEnd; }
-    public void setPromoEnd(Date promoEnd) { this.promoEnd = promoEnd; }
+    public java.util.Date getCreatedAt() { return createdAt; }
+    public void setCreatedAt(java.util.Date createdAt) { this.createdAt = createdAt; }
+    public ProductPromotion getCurrentPromotion() { return currentPromotion; }
+    public void setCurrentPromotion(ProductPromotion currentPromotion) { this.currentPromotion = currentPromotion; }
 }

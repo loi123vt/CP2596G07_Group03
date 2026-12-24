@@ -23,6 +23,9 @@ public class OrderFacade extends AbstractFacade<Order> implements OrderFacadeLoc
     @EJB
     private ShoppingCartItemFacadeLocal shoppingCartItemFacade;
 
+    @EJB
+    private ProductPromotionFacadeLocal promotionFacade;
+
     @Override
     protected EntityManager getEntityManager() { return em; }
 
@@ -99,6 +102,7 @@ public class OrderFacade extends AbstractFacade<Order> implements OrderFacadeLoc
             if (lockedProduct == null || !Boolean.TRUE.equals(lockedProduct.getActive())) {
                 throw new Exception("Product '" + item.getProduct().getProductName() + "' is no longer available.");
             }
+            lockedProduct.setCurrentPromotion(promotionFacade.findCurrentByProductId(lockedProduct.getProductId()));
             int freeQty = "BUY1GET1".equals(lockedProduct.getActivePromoType()) ? item.getQuantity() : 0;
             int totalDeduct = item.getQuantity() + freeQty;
             if (lockedProduct.getQuantity() < totalDeduct) {
