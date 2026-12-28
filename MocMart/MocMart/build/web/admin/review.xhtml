@@ -23,6 +23,13 @@
             </h:form>
         </div>
 
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+            <div class="mm-card p-4"><div class="text-xs text-[#76593B] uppercase font-semibold">All reviews</div><div class="text-2xl font-bold">#{reviewAdminMB.totalReviewCount}</div></div>
+            <div class="mm-card p-4"><div class="text-xs text-[#76593B] uppercase font-semibold">Approved</div><div class="text-2xl font-bold text-emerald-700">#{reviewAdminMB.approvedReviewCount}</div></div>
+            <div class="mm-card p-4"><div class="text-xs text-[#76593B] uppercase font-semibold">Hidden</div><div class="text-2xl font-bold text-red-700">#{reviewAdminMB.hiddenReviewCount}</div></div>
+            <div class="mm-card p-4"><div class="text-xs text-[#76593B] uppercase font-semibold">Pending</div><div class="text-2xl font-bold text-amber-700">#{reviewAdminMB.pendingReviewCount}</div></div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Review List -->
             <div class="lg:col-span-2 space-y-4">
@@ -83,16 +90,20 @@
                             <div>
                                 <label class="block text-xs font-bold text-[#51443D] mb-1">Apply Quick Template</label>
                                 <div class="flex gap-2">
-                                    <h:selectOneMenu value="#{reviewAdminMB.selectedTemplateId}" styleClass="flex-1 rounded-xl border-[#E5D7CF] text-xs">
+                                    <h:selectOneMenu id="templateSelect" value="#{reviewAdminMB.selectedTemplateId}" styleClass="flex-1 rounded-xl border-[#E5D7CF] text-xs">
                                         <f:selectItem itemValue="#{null}" itemLabel="-- Choose template --"/>
                                         <f:selectItems value="#{reviewAdminMB.templates}" var="t" itemValue="#{t.templateId}" itemLabel="#{t.title}"/>
                                     </h:selectOneMenu>
-                                    <h:commandButton value="Insert" action="#{reviewAdminMB.applyTemplate}" styleClass="px-3 py-1.5 rounded-xl bg-[#FED6B0] text-[#421F06] text-xs font-bold cursor-pointer"/>
+                                    <h:commandButton value="Insert" action="#{reviewAdminMB.applyTemplate}" styleClass="px-3 py-1.5 rounded-xl bg-[#FED6B0] text-[#421F06] text-xs font-bold cursor-pointer">
+                                        <f:ajax execute="@this templateSelect" render="replyText"/>
+                                    </h:commandButton>
                                 </div>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-[#51443D] mb-1">Reply Content *</label>
-                                <h:inputTextarea value="#{reviewAdminMB.replyText}" rows="4" required="true" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                                <h:inputTextarea id="replyText" value="#{reviewAdminMB.replyText}" rows="4" required="true"
+                                                 label="Reply Content" requiredMessage="Enter a reply before posting."
+                                                 styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
                             </div>
                             <h:commandButton value="Post Official Reply" action="#{reviewAdminMB.saveReply}" styleClass="w-full mm-btn-primary py-2 rounded-xl text-sm font-bold cursor-pointer"/>
                         </h:form>
@@ -101,12 +112,36 @@
 
                 <h:panelGroup rendered="#{authMB.admin}">
                     <div class="mm-card p-5">
-                        <h2 class="text-base font-bold text-[#421F06] mb-3">Add Quick Reply Template</h2>
+                        <h2 class="text-base font-bold text-[#421F06] mb-3">
+                            #{empty reviewAdminMB.newTemplate.templateId ? 'Add Quick Reply Template' : 'Edit Quick Reply Template'}
+                        </h2>
                         <h:form styleClass="space-y-3">
                             <h:inputText value="#{reviewAdminMB.newTemplate.title}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Template title (e.g., Thank You 5-Star)"/>
                             <h:inputTextarea value="#{reviewAdminMB.newTemplate.content}" rows="3" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="Template message body..."/>
-                            <h:commandButton value="Save Template" action="#{reviewAdminMB.saveTemplate}" styleClass="mm-btn-teal px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"/>
+                            <div class="flex gap-2">
+                                <h:commandButton value="Save Template" action="#{reviewAdminMB.saveTemplate}" styleClass="mm-btn-teal px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"/>
+                                <h:commandButton value="Cancel edit" action="#{reviewAdminMB.cancelEditTemplate}" immediate="true"
+                                                 rendered="#{not empty reviewAdminMB.newTemplate.templateId}"
+                                                 styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] text-xs font-semibold cursor-pointer"/>
+                            </div>
                         </h:form>
+                        <div class="mt-4 border-t border-[#E5D7CF] pt-3">
+                            <h3 class="text-sm font-bold text-[#421F06] mb-2">Saved templates</h3>
+                            <h:form>
+                                <ui:repeat value="#{reviewAdminMB.templates}" var="t">
+                                    <div class="flex items-center justify-between gap-2 py-2 border-b border-[#F3DFD5]">
+                                        <span class="text-xs font-semibold">#{t.title}</span>
+                                        <span class="flex gap-2">
+                                            <h:commandLink value="Edit" action="#{reviewAdminMB.editTemplate(t)}"
+                                                           styleClass="text-xs font-bold text-[#002D30]"/>
+                                            <h:commandLink value="Delete" action="#{reviewAdminMB.deleteTemplate(t)}"
+                                                           onclick="return confirm('Delete this reply template?');"
+                                                           styleClass="text-xs font-bold text-red-700"/>
+                                        </span>
+                                    </div>
+                                </ui:repeat>
+                            </h:form>
+                        </div>
                     </div>
                 </h:panelGroup>
             </div>

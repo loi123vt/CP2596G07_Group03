@@ -15,7 +15,7 @@
                 <ui:repeat value="#{storeMB.newsList}" var="n">
                     <a href="#{request.contextPath}/newsDetail.xhtml?newsId=#{n.newsId}" class="mm-card overflow-hidden hover:shadow-md transition flex flex-col">
                         <div class="h-44 bg-[#F7ECE7]">
-                            <img src="#{n.thumbnailUrl != null and !n.thumbnailUrl.isEmpty() ? request.contextPath.concat(n.thumbnailUrl) : 'https://placehold.co/500x300/F7ECE7/421F06?text=MocMart+News'}"
+                            <img src="#{not empty n.thumbnailUrl ? storeMB.resolveImageUrl(n.thumbnailUrl) : 'https://placehold.co/500x300/F7ECE7/421F06?text=MocMart+News'}"
                                  alt="#{n.title}" class="w-full h-full object-cover"/>
                         </div>
                         <div class="p-5 flex-1 flex flex-col justify-between space-y-2">

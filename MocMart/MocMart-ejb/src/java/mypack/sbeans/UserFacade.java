@@ -36,6 +36,12 @@ public class UserFacade extends AbstractFacade<User> implements UserFacadeLocal 
     }
 
     @Override
+    public long countByRole(String role) {
+        return em.createQuery("SELECT COUNT(u) FROM User u WHERE u.role = :r", Long.class)
+                .setParameter("r", role).getSingleResult();
+    }
+
+    @Override
     public List<User> findByRole(String role) {
         return em.createQuery("SELECT u FROM User u WHERE u.role = :r ORDER BY u.userId ASC", User.class)
                 .setParameter("r", role)

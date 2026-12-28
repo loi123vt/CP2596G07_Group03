@@ -62,7 +62,14 @@ public class SalaryFacade extends AbstractFacade<Salary> implements SalaryFacade
             BigDecimal rate = staff.getHourlyRate() != null ? staff.getHourlyRate() : BigDecimal.ZERO;
             BigDecimal penaltyPerOt = staff.getOvertimePenalty() != null ? staff.getOvertimePenalty() : BigDecimal.ZERO;
             BigDecimal base = totalHours.multiply(rate).setScale(0, RoundingMode.HALF_UP);
-            BigDecimal deduction = penaltyPerOt.multiply(BigDecimal.valueOf(otCount));
+            // Keep the manual deduction typed by Admin: old total deduction minus the old automatic overtime penalty.
+            BigDecimal manualDeduction = BigDecimal.ZERO;
+            if (sal.getSalaryId() != null) {
+                BigDecimal oldAuto = penaltyPerOt.multiply(BigDecimal.valueOf(sal.getOvertimeCount() != null ? sal.getOvertimeCount() : 0));
+                BigDecimal oldDeduction = sal.getDeduction() != null ? sal.getDeduction() : BigDecimal.ZERO;
+                manualDeduction = oldDeduction.subtract(oldAuto).max(BigDecimal.ZERO);
+            }
+            BigDecimal deduction = penaltyPerOt.multiply(BigDecimal.valueOf(otCount)).add(manualDeduction);
             BigDecimal net = base.add(sal.getBonus() != null ? sal.getBonus() : BigDecimal.ZERO).subtract(deduction);
             if (net.compareTo(BigDecimal.ZERO) < 0) net = BigDecimal.ZERO;
 
@@ -98,5 +105,54 @@ public class SalaryFacade extends AbstractFacade<Salary> implements SalaryFacade
                 em.merge(s);
             }
         }
+    }
+
+    @Override
+    public void updateAdjustment(Integer salaryId, BigDecimal bonus, BigDecimal manualDeduction, String note) throws Exception {
+        Salary s = em.find(Salary.class, salaryId);
+        if (s == null) throw new Exception("Salary record not found.");
+        if (!"DRAFT".equals(s.getStatus())) {
+            throw new Exception("Only a draft payroll can be adjusted. This one is already " + s.getStatus() + ".");
+        }
+        BigDecimal b = bonus != null ? bonus : BigDecimal.ZERO;
+        BigDecimal d = manualDeduction != null ? manualDeduction : BigDecimal.ZERO;
+        if (b.signum() < 0 || d.signum() < 0) throw new Exception("Bonus and deduction must not be negative.");
+        if (note != null && note.length() > 200) throw new Exception("Note must not exceed 200 characters.");
+        BigDecimal penalty = s.getUser().getOvertimePenalty() != null ? s.getUser().getOvertimePenalty() : BigDecimal.ZERO;
+        BigDecimal auto = penalty.multiply(BigDecimal.valueOf(s.getOvertimeCount() != null ? s.getOvertimeCount() : 0));
+        BigDecimal totalDeduction = auto.add(d);
+        BigDecimal net = s.getBaseAmount().add(b).subtract(totalDeduction);
+        if (net.signum() < 0) net = BigDecimal.ZERO;
+        s.setBonus(b);
+        s.setDeduction(totalDeduction);
+        s.setNetAmount(net);
+        s.setNote(note == null || note.isBlank() ? null : note.trim());
+        em.merge(s);
+    }
+
+    @Override
+    public void markPaid(Integer salaryId, String paymentMethod) throws Exception {
+        Salary s = em.find(Salary.class, salaryId);
+        if (s == null) throw new Exception("Salary record not found.");
+        if (!"APPROVED".equals(s.getStatus())) {
+            throw new Exception("Only a finalized (APPROVED) payroll can be marked as paid.");
+        }
+        s.setStatus("PAID");
+        s.setPaidAt(new Date());
+        s.setPaymentMethod(paymentMethod == null || paymentMethod.isBlank() ? "BANK" : paymentMethod.trim());
+        em.merge(s);
+    }
+
+    @Override
+    public int markMonthPaid(int year, int month, String paymentMethod) throws Exception {
+        int n = 0;
+        for (Salary s : findByYearMonth(year, month)) {
+            if ("APPROVED".equals(s.getStatus())) {
+                markPaid(s.getSalaryId(), paymentMethod);
+                n++;
+            }
+        }
+        if (n == 0) throw new Exception("No finalized payroll to pay for " + month + "/" + year + ".");
+        return n;
     }
 }

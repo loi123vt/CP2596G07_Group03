@@ -12,6 +12,7 @@ public interface UserFacadeLocal {
     User find(Object id);
     List<User> findAll();
     int count();
+    long countByRole(String role);
     User findByUsername(String username);
     User findByEmail(String email);
     List<User> findByRole(String role);

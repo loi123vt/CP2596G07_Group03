@@ -24,13 +24,21 @@
                 <h:commandButton value="View" action="#{shiftSalaryMB.loadPayroll}" styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] bg-white text-sm font-semibold cursor-pointer"/>
                 <h:commandButton value="Calculate / Refresh" action="#{shiftSalaryMB.calculateMonthlyPayroll}" styleClass="mm-btn-primary px-4 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
                 <h:commandButton value="Approve &amp; Lock" action="#{shiftSalaryMB.approvePayroll}" onclick="return confirm('Finalize and lock payroll for this month?');" styleClass="bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                <h:selectOneMenu value="#{shiftSalaryMB.payMethod}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                    <f:selectItem itemValue="BANK" itemLabel="Pay by bank"/>
+                    <f:selectItem itemValue="CASH" itemLabel="Pay by cash"/>
+                </h:selectOneMenu>
+                <h:commandButton value="Pay Approved This Month" action="#{shiftSalaryMB.markMonthPaid}"
+                                 onclick="return confirm('Mark all approved payrolls for this month as paid?');"
+                                 styleClass="px-4 py-2 rounded-xl bg-[#002D30] text-white text-sm font-bold cursor-pointer"/>
                 <a href="#{request.contextPath}/admin/export-excel?type=salary&amp;year=#{shiftSalaryMB.selectedYear}&amp;month=#{shiftSalaryMB.selectedMonth}"
                    class="mm-btn-teal px-4 py-2 rounded-xl text-sm font-semibold">Export (.xls)</a>
             </h:form>
         </div>
 
         <div class="mm-card overflow-hidden">
-            <div class="overflow-x-auto">
+            <h:form>
+              <div class="overflow-x-auto">
                 <h:dataTable value="#{shiftSalaryMB.payrollList}" var="s" styleClass="w-full text-sm text-left"
                              headerClass="bg-[#FDF1ED] text-xs uppercase text-[#76593B] border-b border-[#E5D7CF]"
                              rowClasses="border-b border-[#F3DFD5]">
@@ -50,7 +58,7 @@
                         <div class="p-3">#{shiftSalaryMB.formatVnd(s.hourlyRate)}</div>
                     </h:column>
                     <h:column>
-                        <f:facet name="header"><div class="p-3">OT Penalty</div></f:facet>
+                        <f:facet name="header"><div class="p-3">Deductions</div></f:facet>
                         <div class="p-3 text-red-700">#{s.overtimeCount}x (-#{shiftSalaryMB.formatVnd(s.deduction)})</div>
                     </h:column>
                     <h:column>
@@ -69,8 +77,56 @@
                             </span>
                         </div>
                     </h:column>
+                    <h:column>
+                        <f:facet name="header"><div class="p-3">Actions</div></f:facet>
+                        <div class="p-3 flex flex-wrap gap-2">
+                            <h:commandButton value="Bonus/Deduction" action="#{shiftSalaryMB.openAdjust(s)}"
+                                             rendered="#{s.status eq 'DRAFT'}"
+                                             styleClass="px-3 py-1.5 rounded-lg bg-[#FED6B0] text-[#421F06] text-xs font-bold cursor-pointer">
+                                <f:ajax render="@form"/>
+                            </h:commandButton>
+                            <h:commandButton value="Mark paid" action="#{shiftSalaryMB.markPaid(s)}"
+                                             rendered="#{s.status eq 'APPROVED'}"
+                                             styleClass="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                                <f:ajax render="@form :adminMessages"/>
+                            </h:commandButton>
+                        </div>
+                    </h:column>
                 </h:dataTable>
-            </div>
+              </div>
+              <h:panelGroup layout="block" rendered="#{not empty shiftSalaryMB.adjSalary}"
+                            styleClass="border-t border-[#E5D7CF] bg-[#FDF1ED] p-5">
+                  <h2 class="font-bold text-[#421F06] mb-3">Adjust #{shiftSalaryMB.adjSalary.user.displayName}</h2>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div>
+                          <label class="block text-xs font-bold mb-1">Bonus (VND)</label>
+                          <h:inputText value="#{shiftSalaryMB.adjBonus}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                              <f:convertNumber maxFractionDigits="0"/>
+                          </h:inputText>
+                      </div>
+                      <div>
+                          <label class="block text-xs font-bold mb-1">Manual deduction (VND)</label>
+                          <h:inputText value="#{shiftSalaryMB.adjDeduction}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                              <f:convertNumber maxFractionDigits="0"/>
+                          </h:inputText>
+                      </div>
+                      <div>
+                          <label class="block text-xs font-bold mb-1">Note</label>
+                          <h:inputText value="#{shiftSalaryMB.adjNote}" maxlength="200" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                      </div>
+                  </div>
+                  <div class="flex gap-2 mt-3">
+                      <h:commandButton value="Save adjustment" action="#{shiftSalaryMB.saveAdjust}"
+                                       styleClass="mm-btn-primary px-4 py-2 rounded-xl text-sm font-bold cursor-pointer">
+                          <f:ajax execute="@form" render="@form :adminMessages"/>
+                      </h:commandButton>
+                      <h:commandButton value="Cancel" action="#{shiftSalaryMB.cancelAdjust}" immediate="true"
+                                       styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] text-sm cursor-pointer">
+                          <f:ajax render="@form"/>
+                      </h:commandButton>
+                  </div>
+              </h:panelGroup>
+            </h:form>
         </div>
     </ui:define>
 </ui:composition>

@@ -45,6 +45,11 @@ public class AuthFilter implements Filter {
             return;
         }
 
+        if ("/secure/myReviews.xhtml".equals(path) && !"Customer".equals(loggedUser.getRole())) {
+            response.sendRedirect(ctx + "/index.xhtml");
+            return;
+        }
+
         if (path.startsWith("/admin/")) {
             String role = loggedUser.getRole();
             if (!"Admin".equals(role) && !"Staff".equals(role)) {

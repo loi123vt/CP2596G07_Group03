@@ -51,4 +51,59 @@ public class ReviewFacade extends AbstractFacade<Review> implements ReviewFacade
         if (t.getTemplateId() == null) em.persist(t);
         else em.merge(t);
     }
+
+    @Override
+    public void deleteTemplate(Integer templateId) {
+        ReplyTemplate t = em.find(ReplyTemplate.class, templateId);
+        if (t == null) return;
+        // Review.TemplateID is a foreign key: detach the template from old replies first.
+        // The reply text itself is kept in Review.ReplyContent.
+        em.createQuery("UPDATE Review r SET r.template = NULL WHERE r.template.templateId = :id")
+                .setParameter("id", templateId).executeUpdate();
+        em.remove(t);
+    }
+
+    @Override
+    public long countAll() {
+        return em.createQuery("SELECT COUNT(r) FROM Review r", Long.class).getSingleResult();
+    }
+
+    @Override
+    public long countByStatus(String status) {
+        return em.createQuery("SELECT COUNT(r) FROM Review r WHERE r.status = :s", Long.class)
+                .setParameter("s", status).getSingleResult();
+    }
+
+    @Override
+    public double averageApprovedRating() {
+        Double avg = em.createQuery("SELECT AVG(r.rating) FROM Review r WHERE r.status = 'APPROVED'", Double.class).getSingleResult();
+        return avg == null ? 0.0 : avg;
+    }
+
+    @Override
+    public List<Review> findByUser(Integer userId) {
+        return em.createQuery("SELECT r FROM Review r WHERE r.user.userId = :uid ORDER BY r.createdAt DESC", Review.class)
+                .setParameter("uid", userId).getResultList();
+    }
+
+    @Override
+    public Review updateOwnReview(Integer reviewId, Integer userId, int rating, String comment, String quickTags) throws Exception {
+        Review r = em.find(Review.class, reviewId);
+        if (r == null || !r.getUser().getUserId().equals(userId)) {
+            throw new Exception("You can only edit your own review.");
+        }
+        if ("REJECTED".equals(r.getStatus())) {
+            throw new Exception("This review was hidden by the store and cannot be edited.");
+        }
+        if (rating < 1 || rating > 5) {
+            throw new Exception("Rating must be from 1 to 5 stars.");
+        }
+        if (comment != null && comment.length() > 500) {
+            throw new Exception("Comment must not exceed 500 characters.");
+        }
+        r.setRating(rating);
+        r.setComment(comment == null || comment.isBlank() ? null : comment.trim());
+        r.setQuickTags(quickTags == null || quickTags.isBlank() ? null : quickTags.trim());
+        return em.merge(r);
+    }
 }

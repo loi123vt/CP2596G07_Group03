@@ -30,8 +30,26 @@
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-xs font-bold text-[#51443D] mb-1">Link URL</label>
-                            <h:inputText value="#{bannerNewsMB.formBanner.linkUrl}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="/shop.xhtml"/>
+                            <label class="block text-xs font-bold text-[#51443D] mb-1">Where should the banner go?</label>
+                            <h:selectOneMenu id="destinationType" value="#{bannerNewsMB.destinationType}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                                <f:selectItem itemValue="SHOP" itemLabel="Shop home"/>
+                                <f:selectItem itemValue="NEWS" itemLabel="News article"/>
+                                <f:selectItem itemValue="PRODUCT" itemLabel="Product page"/>
+                                <f:selectItem itemValue="CUSTOM" itemLabel="Custom URL or page"/>
+                                <f:ajax event="change" execute="@this" render="destinationFields"/>
+                            </h:selectOneMenu>
+                            <h:panelGroup id="destinationFields" layout="block" styleClass="mt-2">
+                                <h:selectOneMenu value="#{bannerNewsMB.selectedNewsId}" rendered="#{bannerNewsMB.destinationType eq 'NEWS'}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                                    <f:selectItem itemValue="#{null}" itemLabel="-- Choose a published article --" noSelectionOption="true"/>
+                                    <f:selectItems value="#{bannerNewsMB.publishedNews}" var="news" itemValue="#{news.newsId}" itemLabel="#{news.title}"/>
+                                </h:selectOneMenu>
+                                <h:selectOneMenu value="#{bannerNewsMB.selectedProductId}" rendered="#{bannerNewsMB.destinationType eq 'PRODUCT'}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm">
+                                    <f:selectItem itemValue="#{null}" itemLabel="-- Choose an active product --" noSelectionOption="true"/>
+                                    <f:selectItems value="#{bannerNewsMB.activeBannerProducts}" var="product" itemValue="#{product.productId}" itemLabel="#{product.productName}"/>
+                                </h:selectOneMenu>
+                                <h:inputText value="#{bannerNewsMB.customUrl}" rendered="#{bannerNewsMB.destinationType eq 'CUSTOM'}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm" a:placeholder="https://example.com or page.xhtml"/>
+                                <p class="mt-1 text-xs text-[#76593B]">Choose a page or item; customers open it when they click this banner.</p>
+                            </h:panelGroup>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-[#51443D] mb-1">Display Order</label>
@@ -72,11 +90,11 @@
                             <h:column>
                                 <f:facet name="header"><div class="p-3">Banner</div></f:facet>
                                 <div class="p-3 flex items-center gap-3">
-                                    <img src="#{empty b.imageUrl ? 'https://placehold.co/120x50/FDF1ED/421F06?text=Banner' : (b.imageUrl.startsWith('http') ? b.imageUrl : request.contextPath.concat(b.imageUrl))}"
+                                    <img src="#{empty b.imageUrl ? 'https://placehold.co/120x50/FDF1ED/421F06?text=Banner' : bannerNewsMB.resolveImageUrl(b.imageUrl)}"
                                          alt="#{b.title}" class="w-24 h-12 rounded-lg object-cover border border-[#E5D7CF]"/>
                                     <div>
                                         <div class="font-bold">#{b.title}</div>
-                                        <div class="text-xs text-[#51443D]">Order ##{b.displayOrder} · #{b.linkUrl}</div>
+                                        <div class="text-xs text-[#51443D]">Order ##{b.displayOrder} · Goes to: #{bannerNewsMB.destinationLabel(b)}</div>
                                     </div>
                                 </div>
                             </h:column>

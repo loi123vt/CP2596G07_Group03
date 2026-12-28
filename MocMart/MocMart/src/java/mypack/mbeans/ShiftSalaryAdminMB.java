@@ -48,6 +48,13 @@ public class ShiftSalaryAdminMB implements Serializable {
     private int selectedYear = LocalDate.now().getYear();
     private int selectedMonth = LocalDate.now().getMonthValue();
 
+    // Bonus / deduction adjustment and payment
+    private Salary adjSalary;
+    private BigDecimal adjBonus = BigDecimal.ZERO;
+    private BigDecimal adjDeduction = BigDecimal.ZERO;
+    private String adjNote;
+    private String payMethod = "BANK";
+
     @PostConstruct
     public void init() {
         shifts = shiftFacade.findAllShifts();
@@ -110,6 +117,53 @@ public class ShiftSalaryAdminMB implements Serializable {
         }
     }
 
+    public void openAdjust(Salary s) {
+        adjSalary = s;
+        adjBonus = s.getBonus() != null ? s.getBonus() : BigDecimal.ZERO;
+        BigDecimal penalty = s.getUser().getOvertimePenalty() != null ? s.getUser().getOvertimePenalty() : BigDecimal.ZERO;
+        BigDecimal auto = penalty.multiply(BigDecimal.valueOf(s.getOvertimeCount() != null ? s.getOvertimeCount() : 0));
+        BigDecimal total = s.getDeduction() != null ? s.getDeduction() : BigDecimal.ZERO;
+        adjDeduction = total.subtract(auto).max(BigDecimal.ZERO); // manual part only
+        adjNote = s.getNote();
+    }
+
+    public void cancelAdjust() { adjSalary = null; }
+
+    public void saveAdjust() {
+        FacesContext fc = FacesContext.getCurrentInstance();
+        try {
+            if (adjSalary == null) return;
+            salaryFacade.updateAdjustment(adjSalary.getSalaryId(), adjBonus, adjDeduction, adjNote);
+            adjSalary = null;
+            loadPayroll();
+            fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO, "Bonus and deduction saved.", null));
+        } catch (Exception e) {
+            fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, e.getMessage(), null));
+        }
+    }
+
+    public void markPaid(Salary s) {
+        FacesContext fc = FacesContext.getCurrentInstance();
+        try {
+            salaryFacade.markPaid(s.getSalaryId(), payMethod);
+            loadPayroll();
+            fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO, "Marked as paid for " + s.getUser().getFullName() + ".", null));
+        } catch (Exception e) {
+            fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, e.getMessage(), null));
+        }
+    }
+
+    public void markMonthPaid() {
+        FacesContext fc = FacesContext.getCurrentInstance();
+        try {
+            int n = salaryFacade.markMonthPaid(selectedYear, selectedMonth, payMethod);
+            loadPayroll();
+            fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO, n + " payslip(s) marked as paid.", null));
+        } catch (Exception e) {
+            fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, e.getMessage(), null));
+        }
+    }
+
     public BigDecimal getTotalPayrollExpense() {
         if (payrollList == null) return BigDecimal.ZERO;
         return payrollList.stream().map(Salary::getNetAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -128,6 +182,15 @@ public class ShiftSalaryAdminMB implements Serializable {
 
     public String formatVnd(BigDecimal v) { return SecurityUtil.formatVnd(v); }
 
+    public Salary getAdjSalary() { return adjSalary; }
+    public BigDecimal getAdjBonus() { return adjBonus; }
+    public void setAdjBonus(BigDecimal adjBonus) { this.adjBonus = adjBonus; }
+    public BigDecimal getAdjDeduction() { return adjDeduction; }
+    public void setAdjDeduction(BigDecimal adjDeduction) { this.adjDeduction = adjDeduction; }
+    public String getAdjNote() { return adjNote; }
+    public void setAdjNote(String adjNote) { this.adjNote = adjNote; }
+    public String getPayMethod() { return payMethod; }
+    public void setPayMethod(String payMethod) { this.payMethod = payMethod; }
     public List<Shift> getShifts() { return shifts; }
     public List<User> getStaffList() { return staffList; }
     public List<ShiftRegistration> getRegistrations() { return registrations; }

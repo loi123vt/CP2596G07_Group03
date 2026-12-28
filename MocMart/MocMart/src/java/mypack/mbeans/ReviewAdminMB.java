@@ -48,11 +48,11 @@ public class ReviewAdminMB implements Serializable {
         loadData();
     }
 
-    public double getOverallAvgRating() {
-        List<Review> all = reviewFacade.searchAdmin("APPROVED");
-        if (all.isEmpty()) return 0.0;
-        return all.stream().mapToInt(Review::getRating).average().orElse(0.0);
-    }
+    public double getOverallAvgRating() { return reviewFacade.averageApprovedRating(); }
+    public long getTotalReviewCount() { return reviewFacade.countAll(); }
+    public long getApprovedReviewCount() { return reviewFacade.countByStatus("APPROVED"); }
+    public long getHiddenReviewCount() { return reviewFacade.countByStatus("REJECTED"); }
+    public long getPendingReviewCount() { return reviewFacade.countByStatus("PENDING"); }
 
     public long getUnrepliedCount() {
         return reviewFacade.searchAdmin("UNREPLIED").size();
@@ -107,12 +107,31 @@ public class ReviewAdminMB implements Serializable {
 
     public void saveTemplate() {
         if (newTemplate.getTitle() == null || newTemplate.getTitle().isBlank() || newTemplate.getContent() == null || newTemplate.getContent().isBlank()) return;
-        newTemplate.setCreatedBy(authMB.getLoggedUser());
+        boolean isNew = newTemplate.getTemplateId() == null;
+        if (isNew) newTemplate.setCreatedBy(authMB.getLoggedUser());
         newTemplate.setUpdatedAt(new Date());
         reviewFacade.saveTemplate(newTemplate);
         newTemplate = new ReplyTemplate();
         loadData();
-        FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO, "Reply template saved.", null));
+        FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO,
+                isNew ? "Reply template added." : "Reply template updated.", null));
+    }
+
+    public void editTemplate(ReplyTemplate t) {
+        newTemplate = t;
+    }
+
+    public void cancelEditTemplate() {
+        newTemplate = new ReplyTemplate();
+    }
+
+    public void deleteTemplate(ReplyTemplate t) {
+        reviewFacade.deleteTemplate(t.getTemplateId());
+        if (newTemplate.getTemplateId() != null && newTemplate.getTemplateId().equals(t.getTemplateId())) {
+            newTemplate = new ReplyTemplate();
+        }
+        loadData();
+        FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO, "Reply template deleted.", null));
     }
 
     public List<Review> getReviews() { return reviews; }

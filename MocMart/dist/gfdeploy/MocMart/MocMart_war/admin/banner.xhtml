@@ -72,7 +72,7 @@
                             <h:column>
                                 <f:facet name="header"><div class="p-3">Banner</div></f:facet>
                                 <div class="p-3 flex items-center gap-3">
-                                    <img src="#{empty b.imageUrl ? 'https://placehold.co/120x50/FDF1ED/421F06?text=Banner' : (b.imageUrl.startsWith('http') ? b.imageUrl : request.contextPath.concat(b.imageUrl))}"
+                                    <img src="#{empty b.imageUrl ? 'https://placehold.co/120x50/FDF1ED/421F06?text=Banner' : bannerNewsMB.resolveImageUrl(b.imageUrl)}"
                                          alt="#{b.title}" class="w-24 h-12 rounded-lg object-cover border border-[#E5D7CF]"/>
                                     <div>
                                         <div class="font-bold">#{b.title}</div>

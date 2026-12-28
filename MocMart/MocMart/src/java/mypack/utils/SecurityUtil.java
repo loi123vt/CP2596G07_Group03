@@ -52,6 +52,16 @@ public final class SecurityUtil {
         return df.format(amount) + " ₫";
     }
 
+    public static String resolveImageUrl(String contextPath, String imageUrl) {
+        if (imageUrl == null || imageUrl.isBlank()) return "";
+        String path = imageUrl.trim();
+        if (path.startsWith("http://") || path.startsWith("https://")) return path;
+        if (!path.startsWith("/")) {
+            path = path.startsWith("images/") ? "/resources/" + path : "/" + path;
+        }
+        return (contextPath == null ? "" : contextPath) + path;
+    }
+
     public static String buildVietQrUrl(String orderCode, BigDecimal amount) {
         long vnd = amount != null ? amount.longValue() : 0L;
         String addInfo = URLEncoder.encode("MOCMART " + orderCode, StandardCharsets.UTF_8);

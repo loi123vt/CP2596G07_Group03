@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/WEB-INF/template.xhtml">
+    <ui:define name="title">My Reviews — MộcMart</ui:define>
+    <ui:define name="content">
+        <section class="max-w-4xl mx-auto space-y-5">
+            <header class="flex flex-wrap items-end justify-between gap-3 border-b border-[#D6C3B9] pb-4">
+                <div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-[#421F06]">Customer Account</div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-[#1F1B18] mt-1">My Reviews</h1>
+                </div>
+                <h:link outcome="/secure/profile.xhtml" value="Back to account"
+                        styleClass="text-sm font-semibold text-[#421F06] hover:underline"/>
+            </header>
+
+            <h:panelGroup layout="block" rendered="#{authMB.customer}">
+                <h:form>
+                    <h:panelGroup rendered="#{empty myReviewMB.myReviews}">
+                        <div class="mm-card p-6 text-sm text-[#51443D]">You have not written any reviews yet.</div>
+                    </h:panelGroup>
+                    <ui:repeat value="#{myReviewMB.myReviews}" var="r">
+                        <article class="mm-card p-5 mb-4">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <h2 class="font-bold text-[#421F06]">#{r.product.productName}</h2>
+                                    <div class="text-xs text-[#51443D]">
+                                        Order #{r.order.orderCode} ·
+                                        <h:outputText value="#{r.createdAt}">
+                                            <f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+                                        </h:outputText>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                                    #{r.rating} &#9733; · #{r.status}
+                                </span>
+                            </div>
+
+                            <h:panelGroup rendered="#{not empty r.quickTags}">
+                                <div class="text-xs text-[#76593B] mt-2">Tags: #{r.quickTags}</div>
+                            </h:panelGroup>
+                            <p class="text-sm text-[#1F1B18] mt-2 whitespace-pre-line">#{r.comment}</p>
+
+                            <h:panelGroup rendered="#{r.status ne 'REJECTED'}">
+                                <h:panelGroup rendered="#{empty myReviewMB.editing or myReviewMB.editing.reviewId ne r.reviewId}">
+                                    <h:commandButton value="Edit review" action="#{myReviewMB.startEdit(r)}"
+                                                     styleClass="mt-3 px-3 py-1.5 rounded-lg bg-[#FED6B0] text-[#421F06] text-xs font-bold cursor-pointer">
+                                        <f:ajax render="@form"/>
+                                    </h:commandButton>
+                                </h:panelGroup>
+                            </h:panelGroup>
+
+                            <h:panelGroup layout="block"
+                                          rendered="#{not empty myReviewMB.editing and myReviewMB.editing.reviewId eq r.reviewId}"
+                                          styleClass="mt-4 border-t border-[#E5D7CF] pt-4 space-y-3">
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">Rating (1-5)</label>
+                                    <h:selectOneMenu value="#{myReviewMB.editRating}" styleClass="rounded-xl border-[#E5D7CF] text-sm">
+                                        <f:selectItem itemValue="1" itemLabel="1 star"/>
+                                        <f:selectItem itemValue="2" itemLabel="2 stars"/>
+                                        <f:selectItem itemValue="3" itemLabel="3 stars"/>
+                                        <f:selectItem itemValue="4" itemLabel="4 stars"/>
+                                        <f:selectItem itemValue="5" itemLabel="5 stars"/>
+                                    </h:selectOneMenu>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">Tags</label>
+                                    <h:inputText value="#{myReviewMB.editQuickTags}" maxlength="200"
+                                                 styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">Comment</label>
+                                    <h:inputTextarea value="#{myReviewMB.editComment}" maxlength="500" rows="3"
+                                                     styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"/>
+                                </div>
+                                <div class="flex gap-2">
+                                    <h:commandButton value="Save changes" action="#{myReviewMB.saveEdit}"
+                                                     styleClass="mm-btn-primary px-4 py-2 rounded-xl text-sm font-bold cursor-pointer"/>
+                                    <h:commandButton value="Cancel" action="#{myReviewMB.cancelEdit}" immediate="true"
+                                                     styleClass="px-4 py-2 rounded-xl border border-[#E5D7CF] text-sm cursor-pointer">
+                                        <f:ajax render="@form"/>
+                                    </h:commandButton>
+                                </div>
+                            </h:panelGroup>
+                        </article>
+                    </ui:repeat>
+                </h:form>
+            </h:panelGroup>
+            <h:panelGroup layout="block" rendered="#{not authMB.customer}">
+                <div class="mm-card p-6 text-sm text-[#51443D]">This page is available to customer accounts only.</div>
+            </h:panelGroup>
+        </section>
+    </ui:define>
+</ui:composition>
+</html>

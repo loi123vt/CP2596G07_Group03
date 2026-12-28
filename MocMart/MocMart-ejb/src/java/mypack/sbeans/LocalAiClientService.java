@@ -46,6 +46,13 @@ public class LocalAiClientService {
 
     public JsonObject generateStructuredJson(String systemInstruction, String userPrompt,
                                              String imageBase64, String imageMimeType) throws Exception {
+        return generateStructuredJson(systemInstruction, userPrompt, imageBase64, imageMimeType, 320, 2048);
+    }
+
+    /** Same as above but lets the caller choose the output length (used by AI news drafts). */
+    public JsonObject generateStructuredJson(String systemInstruction, String userPrompt,
+                                             String imageBase64, String imageMimeType,
+                                             int numPredict, int numCtx) throws Exception {
         JsonArrayBuilder messages = Json.createArrayBuilder()
                 .add(Json.createObjectBuilder()
                         .add("role", "system")
@@ -74,8 +81,8 @@ public class LocalAiClientService {
                         .add("temperature", 0.1)
                         .add("top_p", 0.9)
                         .add("top_k", 20)
-                        .add("num_ctx", 2048)
-                        .add("num_predict", 320))
+                        .add("num_ctx", numCtx)
+                        .add("num_predict", numPredict))
                 .add("messages", messages)
                 .build()
                 .toString();

@@ -45,9 +45,19 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-[#51443D] mb-1">Linked Products (Ctrl+Click)</label>
-                        <h:selectManyListbox value="#{bannerNewsMB.linkedProductIds}" size="4" styleClass="w-full rounded-xl border-[#E5D7CF] text-xs">
+                        <h:selectManyListbox id="linkedProductIds" value="#{bannerNewsMB.linkedProductIds}" size="4" styleClass="w-full rounded-xl border-[#E5D7CF] text-xs">
                             <f:selectItems value="#{bannerNewsMB.allProducts}" var="p" itemValue="#{p.productId}" itemLabel="#{p.productName}"/>
                         </h:selectManyListbox>
+                    </div>
+                    <div class="space-y-2 rounded-xl border border-[#E5D7CF] bg-[#FDF1ED] p-3">
+                        <label class="block text-xs font-bold text-[#51443D]">Draft article with local AI</label>
+                        <h:inputText id="aiNote" value="#{bannerNewsMB.aiNote}" styleClass="w-full rounded-xl border-[#E5D7CF] text-sm"
+                                     a:placeholder="Optional topic or angle"/>
+                        <h:commandButton value="AI Draft" action="#{bannerNewsMB.generateAiDraft}"
+                                         styleClass="px-4 py-2 rounded-xl bg-[#002D30] text-white text-sm font-bold cursor-pointer">
+                            <f:ajax execute="@this linkedProductIds aiNote" render="@form :adminMessages"/>
+                        </h:commandButton>
+                        <p class="text-xs text-[#51443D]">Select up to five products. Review the draft before publishing.</p>
                     </div>
                     <div class="flex gap-2">
                         <h:commandButton value="Save Article" action="#{bannerNewsMB.saveNews}" styleClass="mm-btn-primary px-5 py-2 rounded-xl text-sm font-bold cursor-pointer"/>

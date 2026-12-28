@@ -21,12 +21,16 @@ public class DashboardMB implements Serializable {
     @EJB private OrderFacadeLocal orderFacade;
     @EJB private ProductFacadeLocal productFacade;
     @EJB private SalaryFacadeLocal salaryFacade;
+    @EJB private UserFacadeLocal userFacade;
 
     private int selectedYear = LocalDate.now().getYear();
     private int selectedMonth = LocalDate.now().getMonthValue();
 
     private BigDecimal monthlyRevenue = BigDecimal.ZERO;
     private long totalOrders;
+    private long totalProducts;
+    private long totalCustomers;
+    private BigDecimal totalRevenue = BigDecimal.ZERO;
     private long pendingOrders;
     private long cancelRequests;
     private BigDecimal monthlyPayroll = BigDecimal.ZERO;
@@ -51,6 +55,9 @@ public class DashboardMB implements Serializable {
         ZoneId vn = ZoneId.of("Asia/Ho_Chi_Minh");
         List<Order> allOrders = orderFacade.findAll();
         totalOrders = allOrders.size();
+        totalProducts = productFacade.count();
+        totalCustomers = userFacade.countByRole("Customer");
+        totalRevenue = BigDecimal.ZERO;
         pendingOrders = allOrders.stream().filter(o -> "PENDING".equals(o.getStatus())).count();
         cancelRequests = allOrders.stream().filter(o -> "CANCEL_REQUESTED".equals(o.getStatus()) || "REFUSE_REQUESTED".equals(o.getStatus())).count();
 
@@ -74,6 +81,10 @@ public class DashboardMB implements Serializable {
         for (Order o : allOrders) {
             if (!"DELIVERED".equals(o.getStatus()) && !"COMPLETED".equals(o.getStatus())) continue;
             if (o.getDateOfPurchase() == null) continue;
+            // All-time revenue (delivered or completed orders, shipping fee excluded)
+            BigDecimal allFee = o.getShippingFee() != null ? o.getShippingFee() : BigDecimal.ZERO;
+            BigDecimal allNet = o.getAmount().subtract(allFee);
+            if (allNet.signum() > 0) totalRevenue = totalRevenue.add(allNet);
             LocalDate ld = o.getDateOfPurchase().toInstant().atZone(vn).toLocalDate();
             if (ld.getYear() == selectedYear && ld.getMonthValue() == selectedMonth) {
                 BigDecimal fee = o.getShippingFee() != null ? o.getShippingFee() : BigDecimal.ZERO;
@@ -142,6 +153,9 @@ public class DashboardMB implements Serializable {
     public void setSelectedMonth(int selectedMonth) { this.selectedMonth = selectedMonth; }
     public BigDecimal getMonthlyRevenue() { return monthlyRevenue; }
     public long getTotalOrders() { return totalOrders; }
+    public long getTotalProducts() { return totalProducts; }
+    public long getTotalCustomers() { return totalCustomers; }
+    public BigDecimal getTotalRevenue() { return totalRevenue; }
     public long getPendingOrders() { return pendingOrders; }
     public long getCancelRequests() { return cancelRequests; }
     public BigDecimal getMonthlyPayroll() { return monthlyPayroll; }

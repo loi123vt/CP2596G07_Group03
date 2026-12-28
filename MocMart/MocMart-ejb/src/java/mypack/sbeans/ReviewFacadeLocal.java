@@ -17,4 +17,10 @@ public interface ReviewFacadeLocal {
     boolean hasReviewed(Integer orderId, Integer productId);
     List<ReplyTemplate> findAllTemplates();
     void saveTemplate(ReplyTemplate t);
+    void deleteTemplate(Integer templateId);
+    long countAll();
+    long countByStatus(String status);
+    double averageApprovedRating();
+    List<Review> findByUser(Integer userId);
+    Review updateOwnReview(Integer reviewId, Integer userId, int rating, String comment, String quickTags) throws Exception;
 }

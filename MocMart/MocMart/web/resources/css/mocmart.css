@@ -325,6 +325,66 @@ input[type="button"] {
   background: #352F2C;
 }
 
+.mm-slider {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #E5D7CF;
+  border-radius: 16px;
+  background: #FDF1ED;
+}
+
+.mm-track {
+  display: flex;
+  transition: transform .6s ease;
+}
+
+.mm-slide {
+  display: block;
+  flex: 0 0 100%;
+}
+
+.mm-slide img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+}
+
+.mm-dots {
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mm-dots[hidden] {
+  display: none;
+}
+
+.mm-dots button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(253, 243, 238, .6);
+  cursor: pointer;
+}
+
+.mm-dots button.on {
+  background: #E8B997;
+}
+
+.mm-dots button:focus-visible {
+  outline: 2px solid #421F06;
+  outline-offset: 3px;
+}
+
 .mm-home-page .mm-home-hero h1 {
   font-family: 'Noto Serif', Georgia, serif;
   letter-spacing: -.025em;

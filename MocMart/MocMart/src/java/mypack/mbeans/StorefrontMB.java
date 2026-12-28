@@ -188,9 +188,35 @@ public class StorefrontMB implements Serializable {
     public long getReviewCount(Integer productId) { return productFacade.getApprovedReviewCount(productId); }
     public long getSoldQty(Integer productId) { return productFacade.getSoldQuantity(productId); }
     public String formatVnd(BigDecimal v) { return SecurityUtil.formatVnd(v); }
+    public String resolveImageUrl(String imageUrl) {
+        String contextPath = FacesContext.getCurrentInstance().getExternalContext().getRequestContextPath();
+        return SecurityUtil.resolveImageUrl(contextPath, imageUrl);
+    }
+
+    public String resolveBannerLinkUrl(String linkUrl) {
+        String contextPath = FacesContext.getCurrentInstance().getExternalContext().getRequestContextPath();
+        if (linkUrl == null || linkUrl.isBlank()) return contextPath + "/shop.xhtml";
+
+        String link = linkUrl.trim();
+        if (link.regionMatches(true, 0, "http://", 0, 7)
+                || link.regionMatches(true, 0, "https://", 0, 8)) {
+            return link;
+        }
+        return contextPath + (link.startsWith("/") ? link : "/" + link);
+    }
 
     // Getters & Setters
     public List<Banner> getActiveBanners() { return activeBanners; }
+    public List<Banner> getLatestBanners() {
+        if (activeBanners == null) return List.of();
+        List<Banner> sorted = new ArrayList<>(activeBanners);
+        sorted.removeIf(b -> b.getImageUrl() == null || b.getImageUrl().isBlank());
+        sorted.sort(Comparator
+                .comparing(Banner::getCreatedAt, Comparator.nullsFirst(Comparator.naturalOrder()))
+                .thenComparing(Banner::getBannerId)
+                .reversed());
+        return sorted.size() > 4 ? new ArrayList<>(sorted.subList(0, 4)) : sorted;
+    }
     public List<Category> getCategories() { return categories; }
     public List<Brand> getBrands() { return brands; }
     public List<Product> getAllMatchingProducts() { return allMatchingProducts; }

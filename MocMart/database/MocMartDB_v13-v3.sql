@@ -569,21 +569,21 @@ GO
 
 -- 4. Products (32 sản phẩm mẫu thuộc 4 danh mục chuẩn)
 INSERT INTO Products (CategoryID, BrandID, ProductName, Unit, Quantity, Unit_Cost, Description, ImageURL, PromoType, DiscountPercent, PromoStart, PromoEnd) VALUES
-  (1,2,N'Dầu Ô-liu Ép Lạnh',N'Chai 500ml',19,340000,N'Công dụng: Bổ sung chất béo không bão hòa tốt cho tim mạch. Cách dùng: Trộn salad hoặc nấu ở nhiệt độ vừa. Bảo quản: Nơi khô ráo, tránh ánh nắng trực tiếp.','images/products/p01.jpg',NULL,NULL,NULL,NULL),
-  (1,1,N'Mật Ong Hoa Rừng',N'Hũ 380g',45,190000,N'Công dụng: Tăng đề kháng, làm dịu cổ họng và tạo ngọt tự nhiên. Cách dùng: Pha 1-2 thìa với nước ấm mỗi sáng. Bảo quản: Đậy kín nắp ở nhiệt độ phòng.','images/products/p02.jpg','DISCOUNT',15,'2026-11-20','2026-12-31'),
-  (1,3,N'Gạo ST25',N'Túi 5kg',120,120000,N'Công dụng: Cung cấp tinh bột thơm dẻo, giàu dinh dưỡng cho bữa cơm gia đình. Cách dùng: Vo nhẹ 1 lần, nấu tỷ lệ 1 gạo : 1.1 nước. Bảo quản: Nơi thoáng mát, tránh ẩm mốc.','images/products/p03.jpg','DISCOUNT',8,'2026-10-01','2026-10-15'),
-  (1,4,N'Muối Biển Tinh',N'Hũ 500g',85,25000,N'Công dụng: Bổ sung khoáng chất tự nhiên và cân bằng vị giác món ăn. Cách dùng: Dùng nêm nấu trực tiếp hoặc pha nước muối súc miệng. Bảo quản: Đậy kín nắp sau khi dùng.','images/products/p04.jpg',NULL,NULL,NULL,NULL),
-  (1,3,N'Hạt Điều Rang Muối',N'Hộp 500g',60,145000,N'Công dụng: Cung cấp protein thực vật và năng lượng lành mạnh. Cách dùng: Ăn trực tiếp như món ăn vặt. Bảo quản: Đóng kín hộp để giữ độ giòn.','images/products/p05.jpg',NULL,NULL,NULL,NULL),
-  (1,1,N'Nước Tương Lên Men',N'Chai 500ml',80,38000,N'Công dụng: Tạo hương vị đậm đà tự nhiên từ đậu nành lên men. Cách dùng: Dùng chấm trực tiếp hoặc tẩm ướp món kho. Bảo quản: Nơi khô mát, đậy kín nắp.','images/products/p06.jpg',NULL,NULL,NULL,NULL),
+  (1,2,N'Cold-Pressed Olive Oil',N'Chai 500ml',19,340000,N'Công dụng: Bổ sung chất béo không bão hòa tốt cho tim mạch. Cách dùng: Trộn salad hoặc nấu ở nhiệt độ vừa. Bảo quản: Nơi khô ráo, tránh ánh nắng trực tiếp.','images/products/p01.jpg',NULL,NULL,NULL,NULL),
+  (1,1,N'Wildflower Honey',N'Hũ 380g',45,190000,N'Công dụng: Tăng đề kháng, làm dịu cổ họng và tạo ngọt tự nhiên. Cách dùng: Pha 1-2 thìa với nước ấm mỗi sáng. Bảo quản: Đậy kín nắp ở nhiệt độ phòng.','images/products/p02.jpg','DISCOUNT',15,'2026-11-20','2026-12-31'),
+  (1,3,N'ST25 Rice',N'Túi 5kg',120,120000,N'Công dụng: Cung cấp tinh bột thơm dẻo, giàu dinh dưỡng cho bữa cơm gia đình. Cách dùng: Vo nhẹ 1 lần, nấu tỷ lệ 1 gạo : 1.1 nước. Bảo quản: Nơi thoáng mát, tránh ẩm mốc.','images/products/p03.jpg','DISCOUNT',8,'2026-10-01','2026-10-15'),
+  (1,4,N'Fine Sea Salt',N'Hũ 500g',85,25000,N'Công dụng: Bổ sung khoáng chất tự nhiên và cân bằng vị giác món ăn. Cách dùng: Dùng nêm nấu trực tiếp hoặc pha nước muối súc miệng. Bảo quản: Đậy kín nắp sau khi dùng.','images/products/p04.jpg',NULL,NULL,NULL,NULL),
+  (1,3,N'Salted Roasted Cashews',N'Hộp 500g',60,145000,N'Công dụng: Cung cấp protein thực vật và năng lượng lành mạnh. Cách dùng: Ăn trực tiếp như món ăn vặt. Bảo quản: Đóng kín hộp để giữ độ giòn.','images/products/p05.jpg',NULL,NULL,NULL,NULL),
+  (1,1,N'Naturally Fermented Soy Sauce',N'Chai 500ml',80,38000,N'Công dụng: Tạo hương vị đậm đà tự nhiên từ đậu nành lên men. Cách dùng: Dùng chấm trực tiếp hoặc tẩm ướp món kho. Bảo quản: Nơi khô mát, đậy kín nắp.','images/products/p06.jpg',NULL,NULL,NULL,NULL),
   (1,3,N'Mì Gạo Lứt',N'Gói 500g',7,42000,N'Công dụng: Giàu chất xơ, hỗ trợ tiêu hóa và kiểm soát cân nặng. Cách dùng: Luộc trong nước sôi 4-5 phút rồi xả nước lạnh. Bảo quản: Nơi khô ráo, tránh côn trùng.','images/products/p07.jpg',NULL,NULL,NULL,NULL),
-  (1,3,N'Granola Yến Mạch',N'Túi 400g',52,98000,N'Công dụng: Bữa sáng nhanh gọn giàu chất xơ và hạt dinh dưỡng. Cách dùng: Ăn kèm sữa chua, sữa tươi hoặc trái cây. Bảo quản: Kéo kín miệng túi zip sau khi mở.','images/products/p08.jpg',NULL,NULL,NULL,NULL),
+  (1,3,N'Oat Granola',N'Túi 400g',52,98000,N'Công dụng: Bữa sáng nhanh gọn giàu chất xơ và hạt dinh dưỡng. Cách dùng: Ăn kèm sữa chua, sữa tươi hoặc trái cây. Bảo quản: Kéo kín miệng túi zip sau khi mở.','images/products/p08.jpg',NULL,NULL,NULL,NULL),
   (2,5,N'Cà phê Arabica Rang Mộc',N'Túi 250g',32,215000,N'Công dụng: Giúp tỉnh táo, hương thơm thanh tao hậu vị chua nhẹ. Cách dùng: Pha phin hoặc pha máy ở 92-95°C. Bảo quản: Túi van một chiều, tránh nơi ẩm.','images/products/p09.jpg',NULL,NULL,NULL,NULL),
   (2,6,N'Trà Matcha Nghi Lễ',N'Hộp thiếc 50g',4,420000,N'Công dụng: Chống oxy hóa cao, giúp tập trung thư giãn tinh thần. Cách dùng: Đánh tan 2g bột với 60ml nước ấm 75°C. Bảo quản: Ngăn mát tủ lạnh sau khi mở hộp.','images/products/p10.jpg',NULL,NULL,NULL,NULL),
   (2,7,N'Trà Ô Long',N'Hộp 100g',40,180000,N'Công dụng: Thanh nhiệt, hỗ trợ tiêu hóa sau bữa ăn. Cách dùng: Hãm 5g trà với 200ml nước sôi 90°C trong 3 phút. Bảo quản: Nơi khô ráo, tránh mùi lạ.','images/products/p11.jpg','DISCOUNT',10,'2026-11-20','2026-12-31'),
   (2,1,N'Trà Gừng Hòa Tan',N'Hộp 20 gói',90,65000,N'Công dụng: Làm ấm cơ thể, giảm cảm lạnh và đầy hơi. Cách dùng: Hòa 1 gói với 120ml nước nóng. Bảo quản: Nơi khô ráo, thoáng mát.','images/products/p12.jpg',NULL,NULL,NULL,NULL),
   (2,5,N'Cà phê Robusta Rang Xay',N'Túi 500g',55,150000,N'Công dụng: Đậm đà, hàm lượng caffeine cao giúp tỉnh táo tức thì. Cách dùng: Pha phin truyền thống, ngon hơn khi dùng với sữa đặc. Bảo quản: Nơi khô thoáng.','images/products/p13.jpg',NULL,NULL,NULL,NULL),
-  (2,8,N'Nước Ép Táo',N'Chai 1 lít',70,52000,N'Công dụng: Bổ sung vitamin tự nhiên và giải khát thanh mát. Cách dùng: Lắc đều trước khi uống, ngon hơn khi ướp lạnh. Bảo quản: Giữ lạnh sau khi mở nắp.','images/products/p14.jpg',NULL,NULL,NULL,NULL),
-  (2,8,N'Sữa Hạt Óc Chó',N'Hộp 900ml',35,78000,N'Công dụng: Bổ sung Omega-3 thực vật tốt cho trí não và tim mạch. Cách dùng: Uống trực tiếp vào bữa sáng hoặc bữa phụ. Bảo quản: Ngăn mát tủ lạnh sau khi mở.','images/products/p15.jpg',NULL,NULL,NULL,NULL),
+  (2,8,N'Apple Juice',N'Chai 1 lít',70,52000,N'Công dụng: Bổ sung vitamin tự nhiên và giải khát thanh mát. Cách dùng: Lắc đều trước khi uống, ngon hơn khi ướp lạnh. Bảo quản: Giữ lạnh sau khi mở nắp.','images/products/p14.jpg',NULL,NULL,NULL,NULL),
+  (2,8,N'Walnut Milk',N'Hộp 900ml',35,78000,N'Công dụng: Bổ sung Omega-3 thực vật tốt cho trí não và tim mạch. Cách dùng: Uống trực tiếp vào bữa sáng hoặc bữa phụ. Bảo quản: Ngăn mát tủ lạnh sau khi mở.','images/products/p15.jpg',NULL,NULL,NULL,NULL),
   (2,7,N'Trà Hoa Cúc Khô',N'Hộp 50g',8,85000,N'Công dụng: Thanh nhiệt, dịu mắt và hỗ trợ ngủ ngon giấc. Cách dùng: Hãm 5-7 bông với 250ml nước nóng, thêm mật ong nếu thích. Bảo quản: Đậy kín nắp, tránh ẩm.','images/products/p16.jpg','DISCOUNT',20,'2026-11-25','2026-12-31'),
   (3,9,N'Viên Uống Vitamin C 500mg',N'Hộp 60 viên',50,185000,N'Công dụng: Tăng cường hệ miễn dịch và hỗ trợ sáng da. Cách dùng: Uống 1 viên mỗi ngày sau bữa ăn sáng. Bảo quản: Nơi khô mát dưới 30°C.','images/products/p17.jpg',NULL,NULL,NULL,NULL),
   (3,9,N'Dầu Cá Omega-3',N'Hộp 90 viên',25,320000,N'Công dụng: Hỗ trợ sức khỏe tim mạch, thị lực và não bộ. Cách dùng: Uống 1-2 viên/ngày trong bữa ăn. Bảo quản: Tránh ánh nắng trực tiếp.','images/products/p18.jpg',NULL,NULL,NULL,NULL),
@@ -594,7 +594,7 @@ INSERT INTO Products (CategoryID, BrandID, ProductName, Unit, Quantity, Unit_Cos
   (3,9,N'Viên Uống Kẽm',N'Hộp 60 viên',3,150000,N'Công dụng: Hỗ trợ đề kháng, giảm rụng tóc và cải thiện vị giác. Cách dùng: Uống 1 viên/ngày sau ăn trưa. Bảo quản: Đậy kín lọ sau khi lấy viên.','images/products/p23.jpg',NULL,NULL,NULL,NULL),
   (3,10,N'Khăn Giấy Ướt Kháng Khuẩn',N'Gói 80 tờ',110,35000,N'Công dụng: Làm sạch tay và bề mặt vật dụng tiện lợi khi di chuyển. Cách dùng: Rút từng tờ và dán kín nắp decal sau khi dùng. Bảo quản: Tránh nơi nhiệt độ cao.','images/products/p24.jpg',NULL,NULL,NULL,NULL),
   (4,13,N'Bình Giữ Nhiệt Inox 500ml',N'Cái',40,245000,N'Công dụng: Giữ nóng 12 giờ và giữ lạnh 24 giờ với lõi inox 316. Cách dùng: Rửa sạch bằng nước ấm trước lần đầu sử dụng. Bảo quản: Mở nắp để khô ráo khi không dùng.','images/products/p25.jpg',NULL,NULL,NULL,NULL),
-  (4,12,N'Bộ Hộp Thủy Tinh Đựng Thực Phẩm',N'Bộ 3 hộp',55,135000,N'Công dụng: Bảo quản thực phẩm tươi ngon, dùng được trong lò vi sóng (mở nắp). Cách dùng: Đậy nắp ron silicon kín khí khi trữ tủ lạnh. Bảo quản: Tránh va đập mạnh.','images/products/p26.jpg','DISCOUNT',12,'2026-11-20','2026-12-31'),
+  (4,12,N'Glass Food Storage Set',N'Bộ 3 hộp',55,135000,N'Công dụng: Bảo quản thực phẩm tươi ngon, dùng được trong lò vi sóng (mở nắp). Cách dùng: Đậy nắp ron silicon kín khí khi trữ tủ lạnh. Bảo quản: Tránh va đập mạnh.','images/products/p26.jpg','DISCOUNT',12,'2026-11-20','2026-12-31'),
   (4,12,N'Bộ Dao Bếp 3 Món',N'Bộ 3 món',22,290000,N'Công dụng: Cắt thái thịt, rau củ và gọt trái cây sắc bén. Cách dùng: Rửa sạch và lau khô ngay sau khi chế biến. Bảo quản: Cắm trên giá dao khô ráo.','images/products/p27.jpg',NULL,NULL,NULL,NULL),
   (4,12,N'Thớt Gỗ Tre',N'Cái',48,85000,N'Công dụng: Bề mặt tre ép kháng khuẩn tự nhiên, hạn chế mùn cưa. Cách dùng: Dùng riêng cho thực phẩm chín hoặc rau củ. Bảo quản: Dựng đứng nơi thoáng gió.','images/products/p28.jpg',NULL,NULL,NULL,NULL),
   (4,11,N'Nước Rửa Chén Hương Chanh',N'Chai 750ml',100,48000,N'Công dụng: Đánh bay dầu mỡ nhanh, dịu nhẹ với da tay. Cách dùng: Pha loãng với nước hoặc cho trực tiếp lên miếng rửa chén. Bảo quản: Nơi khô ráo, tránh nắng.','images/products/p29.jpg','BUY1GET1',NULL,'2026-11-24','2026-12-31'),
@@ -765,12 +765,12 @@ INSERT INTO News (CreatedBy, Title, Summary, Content, ThumbnailURL, Status, View
   (1, N'MộcMart khai trương cửa hàng tại Cần Thơ & ra mắt website',
    N'Trải nghiệm mua sắm nông sản sạch trực tiếp tại Số 1 Lý Tự Trọng, Ninh Kiều, Cần Thơ và đặt hàng trực tuyến.',
    N'MộcMart chính thức phục vụ khách hàng tại Số 1 Lý Tự Trọng, Ninh Kiều, Cần Thơ cùng hệ thống đặt hàng trực tuyến tiện lợi với 4 nhóm hàng thiết yếu.',
-   'images/news/n01.jpg', 'PUBLISHED', 128, '2026-11-20 09:00:00', '2026-11-20 09:30:00'),
+   '/resources/images/news/n01.jpg', 'PUBLISHED', 128, '2026-11-20 09:00:00', '2026-11-20 09:30:00'),
 
   (1, N'Gợi ý quà tặng cuối năm từ trà và cà phê rang mộc',
    N'Những lựa chọn quà tặng tinh tế từ trà Matcha Uji, trà Ô Long và cà phê Arabica Cầu Đất.',
    N'Cuối năm là dịp tri ân người thân và đối tác. MộcMart gợi ý bộ sản phẩm trà và cà phê nguyên bản được nhiều khách hàng yêu thích nhất.',
-   'images/news/n02.jpg', 'PUBLISHED', 86, '2026-11-28 14:00:00', '2026-11-28 14:20:00');
+   '/resources/images/news/n02.jpg', 'PUBLISHED', 86, '2026-11-28 14:00:00', '2026-11-28 14:20:00');
 GO
 
 INSERT INTO NewsProduct (NewsID, ProductID) VALUES
