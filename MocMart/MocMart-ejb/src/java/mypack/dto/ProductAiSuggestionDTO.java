@@ -8,6 +8,7 @@ public class ProductAiSuggestionDTO implements Serializable {
 
     private boolean success;
     private String errorMessage;
+    private String warningMessage;
     private Integer categoryId;
     private String suggestedCategoryName;
     private Integer brandId;
@@ -17,11 +18,14 @@ public class ProductAiSuggestionDTO implements Serializable {
     private BigDecimal suggestedPrice;
     private String description;
     private String modelUsed;
+    private String source;
 
     public boolean isSuccess() { return success; }
     public void setSuccess(boolean success) { this.success = success; }
     public String getErrorMessage() { return errorMessage; }
     public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+    public String getWarningMessage() { return warningMessage; }
+    public void setWarningMessage(String warningMessage) { this.warningMessage = warningMessage; }
     public Integer getCategoryId() { return categoryId; }
     public void setCategoryId(Integer categoryId) { this.categoryId = categoryId; }
     public String getSuggestedCategoryName() { return suggestedCategoryName; }
@@ -40,4 +44,6 @@ public class ProductAiSuggestionDTO implements Serializable {
     public void setDescription(String description) { this.description = description; }
     public String getModelUsed() { return modelUsed; }
     public void setModelUsed(String modelUsed) { this.modelUsed = modelUsed; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
 }

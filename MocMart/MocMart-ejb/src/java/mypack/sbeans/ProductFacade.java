@@ -4,6 +4,7 @@ import jakarta.ejb.Stateless;
 import jakarta.ejb.EJB;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -74,6 +75,26 @@ public class ProductFacade extends AbstractFacade<Product> implements ProductFac
         if (matches.isEmpty()) return null;
         attachCurrentPromotions(matches);
         return matches.get(0);
+    }
+
+    @Override
+    public List<Product> findNameCandidates(String name) {
+        if (name == null || name.isBlank()) return List.of();
+        String compactName = ProductNameMatcher.stripQuantitySuffix(name).toLowerCase(Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}]", "");
+        if (compactName.isEmpty()) return List.of();
+
+        Query query = em.createNativeQuery(
+                "SELECT p.* FROM Products p WHERE "
+                + "LOWER(REPLACE(REPLACE(REPLACE(p.ProductName, ' ', ''), '-', ''), '.', '')) "
+                + "LIKE ? ORDER BY p.ProductID",
+                Product.class);
+        List<Product> matches = query.setParameter(1, "%" + compactName + "%")
+                .setMaxResults(20)
+                .getResultList().stream()
+                .map(Product.class::cast)
+                .toList();
+        return attachCurrentPromotions(matches);
     }
 
     @Override

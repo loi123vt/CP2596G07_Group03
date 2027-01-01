@@ -64,11 +64,14 @@ public class ProductAiServlet extends HttpServlet {
 
         JsonObjectBuilder jb = Json.createObjectBuilder()
                 .add("success", dto.isSuccess())
-                .add("modelUsed", dto.getModelUsed() != null ? dto.getModelUsed() : "gemma3:4b");
+                .add("modelUsed", dto.getModelUsed() != null ? dto.getModelUsed() : "gemma3:4b")
+                .add("source", dto.getSource() != null ? dto.getSource() : "");
 
         if (!dto.isSuccess()) {
             jb.add("errorMessage", dto.getErrorMessage() != null ? dto.getErrorMessage() : "Could not generate product suggestions.");
         } else {
+            if (dto.getWarningMessage() != null) jb.add("warningMessage", dto.getWarningMessage());
+            else jb.addNull("warningMessage");
             jb.add("suggestedProductName",
                     dto.getSuggestedProductName() != null ? dto.getSuggestedProductName() : "");
 

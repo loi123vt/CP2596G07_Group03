@@ -25,7 +25,7 @@
                                 <span class="material-symbols-outlined text-xl" aria-hidden="true">auto_awesome</span>
                                 Local AI Product Auto-Fill
                             </div>
-                            <div id="aiStatusText" class="text-xs text-[#51443D]">Suggests Category, Brand, Unit, Market Price (VND), and Vietnamese Description.</div>
+                            <div id="aiStatusText" class="text-xs text-[#51443D]">Checks the MocMart catalog, then uses local Ollama to suggest product details and estimate a price.</div>
                         </div>
                         <button type="button" id="btnAiFill" onclick="runAiAutoFill()"
                                 class="mm-btn-teal inline-flex items-center gap-2 px-4 py-2 rounded text-sm font-bold cursor-pointer">
@@ -34,7 +34,8 @@
                         </button>
                     </div>
 
-                    <div id="aiNoticeBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900"></div>
+                    <div id="aiNoticeBox" class="hidden whitespace-pre-line p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900"></div>
+                    <p class="text-[11px] text-[#76593B]">Suggested prices are local AI estimates, not live store prices. Review the product details and price before saving.</p>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="md:col-span-2">
@@ -77,7 +78,8 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-[#51443D] mb-1">Product Image (Upload)</label>
-                            <h:inputFile id="imageFile" value="#{productAdminMB.imagePart}" styleClass="w-full text-xs text-[#51443D]"/>
+                            <h:inputFile id="imageFile" value="#{productAdminMB.imagePart}" styleClass="w-full text-xs text-[#51443D]" a:accept="image/*"/>
+                            <p class="mt-1 text-[11px] text-[#76593B]">For better recognition, upload one clear, front-facing product photo with the brand and package size visible. Avoid glare, blur, and distant shots.</p>
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-xs font-bold text-[#51443D] mb-1">Description</label>
@@ -307,24 +309,30 @@
         }
 
         function resizeImageForAi(file) {
-            return new Promise((resolve) => {
+            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => {
                     const image = new Image();
                     image.onload = () => {
-                        const maxSize = 768;
+                        const maxSize = 1280;
                         const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
                         const canvas = document.createElement('canvas');
                         canvas.width = Math.max(1, Math.round(image.width * scale));
                         canvas.height = Math.max(1, Math.round(image.height * scale));
                         const context = canvas.getContext('2d');
+                        if (!context) {
+                            reject(new Error('The image could not be prepared for analysis.'));
+                            return;
+                        }
+                        context.fillStyle = '#ffffff';
+                        context.fillRect(0, 0, canvas.width, canvas.height);
                         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.78).split(',')[1]);
+                        resolve(canvas.toDataURL('image/jpeg', 0.88).split(',')[1]);
                     };
-                    image.onerror = () => resolve(null);
+                    image.onerror = () => reject(new Error('The selected image could not be read.'));
                     image.src = reader.result;
                 };
-                reader.onerror = () => resolve(null);
+                reader.onerror = () => reject(new Error('The selected image could not be read.'));
                 reader.readAsDataURL(file);
             });
         }
@@ -344,22 +352,27 @@
 
             btn.disabled = true;
             btn.textContent = 'Analyzing...';
-            status.textContent = 'Calling local Ollama model...';
+            status.textContent = 'Checking product data and preparing suggestions...';
             notice.classList.add('hidden');
-            notice.innerHTML = '';
+            notice.textContent = '';
 
             let imageBase64 = null;
             let imageMimeType = null;
-
-            if (fileInput && fileInput.files.length > 0) {
-                const file = fileInput.files[0];
-                imageMimeType = file.type || 'image/jpeg';
-                imageBase64 = await resizeImageForAi(file);
-            }
-
+            let timeoutId;
             try {
+                if (fileInput && fileInput.files.length > 0) {
+                    const file = fileInput.files[0];
+                    if (file.type && !file.type.startsWith('image/')) {
+                        throw new Error('Please choose an image file.');
+                    }
+                    if (file.size > 5 * 1024 * 1024) {
+                        throw new Error('Choose an image smaller than 5 MB.');
+                    }
+                    imageMimeType = 'image/jpeg';
+                    imageBase64 = await resizeImageForAi(file);
+                }
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 70000);
+                timeoutId = setTimeout(() => controller.abort(), 130000);
                 const resp = await fetch('#{request.contextPath}/admin/api/product-ai-autofill', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -371,30 +384,22 @@
                         imageMimeType: imageMimeType
                     })
                 });
-                clearTimeout(timeoutId);
                 const data = await resp.json();
                 if (!data.success) {
-                    status.textContent = 'AI is unavailable; you can still enter the product details and save manually.';
+                    status.textContent = (data.errorMessage || '').toLowerCase().includes('no matching product')
+                        ? 'Product not found.'
+                        : 'Auto-Fill could not be completed. You can enter the product details manually.';
                     notice.textContent = data.errorMessage || 'Could not reach the local AI service.';
                     notice.classList.remove('hidden');
                 } else {
-                    const notices = [];
                     const productNameInput = document.getElementById('productName');
-                    if (data.suggestedProductName && !productNameInput.value.trim()) {
+                    if (data.suggestedProductName) {
                         productNameInput.value = data.suggestedProductName;
                     }
-                    if (data.categoryId) {
-                        document.getElementById('categoryId').value = String(data.categoryId);
-                    } else if (data.suggestedCategoryName) {
-                        document.getElementById('quickCategoryName').value = data.suggestedCategoryName;
-                        notices.push('Suggested new Category: <b>' + data.suggestedCategoryName + '</b> (pre-filled in Quick-Add Category box on the right).');
-                    }
-                    if (data.brandId) {
-                        document.getElementById('brandId').value = String(data.brandId);
-                    } else if (data.suggestedBrandName) {
-                        document.getElementById('quickBrandName').value = data.suggestedBrandName;
-                        notices.push('Suggested new Brand: <b>' + data.suggestedBrandName + '</b> (pre-filled in Quick-Add Brand box on the right).');
-                    }
+                    document.getElementById('categoryId').value = data.categoryId ? String(data.categoryId) : '';
+                    document.getElementById('quickCategoryName').value = data.suggestedCategoryName || '';
+                    document.getElementById('brandId').value = data.brandId ? String(data.brandId) : '';
+                    document.getElementById('quickBrandName').value = data.suggestedBrandName || '';
                     if (data.unit) document.getElementById('unit').value = data.unit;
                     if (data.suggestedPrice && data.suggestedPrice > 0) {
                         const priceInput = document.getElementById('unitCost');
@@ -403,17 +408,29 @@
                     }
                     if (data.description) document.getElementById('description').value = data.description;
 
-                    if (notices.length > 0) {
-                        notice.innerHTML = notices.join('<br/>');
-                        notice.classList.remove('hidden');
+                    const notices = [];
+                    if (data.warningMessage) notices.push(data.warningMessage);
+                    if (data.suggestedCategoryName) {
+                        notices.push('Suggested category "' + data.suggestedCategoryName + '" is not in MocMart and was placed in Quick-Add Category.');
                     }
-                    status.textContent = 'Auto-filled successfully using local model ' + (data.modelUsed || 'Ollama') + '. Please review before saving.';
+                    if (data.suggestedBrandName) {
+                        notices.push('Suggested brand "' + data.suggestedBrandName + '" is not in MocMart and was placed in Quick-Add Brand.');
+                    }
+                    if (notices.length > 0) {
+                        notice.textContent = notices.join('\n');
+                        notice.classList.remove('hidden');
+                    } else {
+                        notice.textContent = '';
+                        notice.classList.add('hidden');
+                    }
+                    status.textContent = 'Auto-filled from ' + (data.source || ('local model ' + (data.modelUsed || 'Ollama'))) + '. Please review before saving.';
                 }
             } catch (err) {
                 status.textContent = err.name === 'AbortError'
                     ? 'AI timed out. Please try again or enter the product details manually.'
-                    : 'Network error: ' + err.message;
+                    : 'Auto-Fill failed: ' + err.message;
             } finally {
+                if (timeoutId) clearTimeout(timeoutId);
                 btn.disabled = false;
                 btn.textContent = 'AI Auto-Fill';
             }

@@ -21,8 +21,10 @@
 1. Cai Ollama for Windows va mo ung dung Ollama.
 2. Mo PowerShell va tai model vision: `ollama pull gemma3:4b` (can vai GB dung luong dia).
 3. Ung dung mac dinh goi Ollama tai `http://127.0.0.1:11434`; model va timeout co the chinh trong `MocMart-ejb/src/java/META-INF/ai-config.properties`.
+
 4. Vao `Admin -> Products -> Add Product` hoac `Edit Product` de dung **AI Auto-Fill** voi ten, quy cach hoac anh san pham. AI chay tren may local, khong can API key hay billing.
 5. Tinh nang **AI Draft** trong `Admin -> Product News` cung dung Ollama: chon toi da 5 san pham, tao ban nhap tin, sau do admin xem lai va tu publish. Timeout mac dinh la 180 giay.
+
 
 ## 4. Mo va chay tren NetBeans
 1. Open Project -> chon thu muc `MocMart` (co icon EAR).

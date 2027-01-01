@@ -18,6 +18,7 @@ public interface ProductFacadeLocal {
     List<Product> findActiveProducts();
     Product findByName(String name);
     Product findByNameExcluding(String name, Integer productId);
+    List<Product> findNameCandidates(String name);
     List<Product> searchStorefront(String keyword, Integer categoryId, Integer brandId, String priceRange, String sortBy);
     List<Product> searchAdmin(String keyword, Integer categoryId, Integer brandId, Boolean active, String stockFilter);
     List<Product> findLowStockProducts();

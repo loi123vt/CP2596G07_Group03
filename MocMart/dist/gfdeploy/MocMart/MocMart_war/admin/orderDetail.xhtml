@@ -190,7 +190,7 @@
                                     <div class="font-bold text-[#421F06]">#{log.actionType}</div>
                                     <div class="text-[#1F1B18]">#{log.detail}</div>
                                     <div class="text-[#76593B] mt-0.5">
-                                        by #{log.user.displayName} · <h:outputText value="#{log.createdAt}"><f:convertDateTime pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                                        by #{log.user.displayName} · <h:outputText value="#{log.createdAt}"><f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="Asia/Ho_Chi_Minh"/></h:outputText>
                                     </div>
                                 </div>
                             </ui:repeat>

@@ -19,6 +19,9 @@ import java.util.Properties;
 
 @Stateless
 public class LocalAiClientService {
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     private String model;
     private String endpoint;
@@ -87,9 +90,6 @@ public class LocalAiClientService {
                 .build()
                 .toString();
 
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
-                .build();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(endpoint))
                 .timeout(Duration.ofSeconds(timeoutSeconds))
@@ -99,7 +99,7 @@ public class LocalAiClientService {
 
         HttpResponse<String> response;
         try {
-            response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (ConnectException e) {
             throw new Exception("Could not connect to Ollama at 127.0.0.1:11434. Start Ollama and download the model "
                     + model + " with `ollama pull " + model + "`.", e);
